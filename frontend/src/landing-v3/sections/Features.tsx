@@ -64,7 +64,7 @@ export function Features() {
               <h3 className="lv-h3 text-fg">{c.title}</h3>
               <p className="mt-1.5 max-w-[520px] text-[15px] leading-6 text-fg-muted">{c.line}</p>
               <div className="mt-6 min-w-0 flex-1 overflow-hidden" aria-label={`Contoh tampilan ${c.title}, data contoh`} role="img">
-                <div aria-hidden="true">{c.ui}</div>
+                <div aria-hidden="true" className="h-full">{c.ui}</div>
               </div>
             </SpotlightCard>
           ))}

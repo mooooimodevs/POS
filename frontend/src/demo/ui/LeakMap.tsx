@@ -23,8 +23,8 @@ function Tile({ leak, selected, interactive, onSelect }: { leak: Leak; selected:
   const body = (
     <>
       <span className="block text-[13px] leading-[18px] text-fg">{leak.title}</span>
-      <span className="lv-num mt-auto block pt-3 text-[15px] leading-5 text-fg sm:text-[17px]">{rpShort(leak.amount)}</span>
-      <span className="lv-num block text-[12px] leading-4 text-fg/80">{pct(share)} dari total</span>
+      <span className="lv-num mt-auto block pt-3 text-[14px] leading-5 whitespace-nowrap text-fg sm:text-[17px]">{rpShort(leak.amount)}</span>
+      <span className="lv-num block text-[12px] leading-4 text-fg">{pct(share)}<span className="max-sm:hidden"> dari total</span></span>
     </>
   );
   const cls = `flex min-h-[96px] min-w-0 flex-col rounded-[10px] p-3 text-left transition-[box-shadow] duration-150 ${
@@ -48,14 +48,14 @@ export function LeakMap({ interactive = true, compact = false }: { interactive?:
   const restSum = rest.reduce((s, l) => s + l.amount, 0);
 
   return (
-    <div className={compact ? "" : "grid gap-5 lg:grid-cols-[1fr_320px]"}>
-      <div>
+    <div className={compact ? "flex h-full flex-col" : "grid gap-5 lg:grid-cols-[1fr_320px]"}>
+      <div className={compact ? "flex flex-1 flex-col" : ""}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-[13px] leading-[18px] text-fg-muted">Bocor bulan ini</p>
           <p className="lv-num text-[13px] leading-[18px] text-fg-muted">5 sumber</p>
         </div>
         <p className="lv-num mt-1 text-[28px] leading-[34px] tracking-[-0.02em] text-fg sm:text-[34px] sm:leading-[40px]">{rp(totalLeakMonthly)}</p>
-        <div className={`mt-4 flex flex-col gap-1.5 ${compact ? "h-[220px]" : "h-[300px] sm:h-[340px]"}`}>
+        <div className={`mt-4 flex flex-col gap-1.5 ${compact ? "min-h-[240px] flex-1" : "h-[300px] sm:h-[340px]"}`}>
           <div className="flex min-h-0 gap-1.5" style={{ flexGrow: topSum }}>
             {top.map((l) => (
               <Tile key={l.id} leak={l} selected={interactive && l.id === selectedId} interactive={interactive} onSelect={() => setSelectedId(l.id)} />

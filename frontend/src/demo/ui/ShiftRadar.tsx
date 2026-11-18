@@ -1,5 +1,5 @@
 import { DAYS, SHIFTS, SHIFT_GAPS, cashGapMonthly } from "../data";
-import { rp, rpShort } from "../format";
+import { rp } from "../format";
 
 const max = Math.max(...SHIFT_GAPS.flat().map(Math.abs));
 
@@ -16,7 +16,7 @@ export function ShiftRadar({ compact = false }: { compact?: boolean }) {
         </div>
       ) : null}
       <table className="w-full table-fixed border-separate border-spacing-1">
-        <caption className="sr-only">Selisih kas rata-rata per shift dan hari, dalam rupiah</caption>
+        <caption className="sr-only">Selisih kas rata-rata per shift dan hari, dalam ribu rupiah. Minus berarti kas kurang.</caption>
         <thead>
           <tr>
             <th scope="col" className="w-[52px]"><span className="sr-only">Shift</span></th>
@@ -38,7 +38,7 @@ export function ShiftRadar({ compact = false }: { compact?: boolean }) {
                     className={`lv-num h-11 rounded-[6px] text-center text-[11px] leading-4 text-fg sm:text-[12px] ${hot ? "shadow-[inset_0_0_0_1.5px_var(--color-accent)]" : ""}`}
                     style={{ background: `color-mix(in oklab, var(--color-primary) ${Math.round(6 + k * 52)}%, var(--color-void-2))` }}
                   >
-                    {v === 0 ? "0" : rpShort(v).replace("Rp", "")}
+                    {v === 0 ? "0" : `−${Math.round(Math.abs(v) / 1000)}`}
                     {hot ? <span className="sr-only"> (tertinggi)</span> : null}
                   </td>
                 );

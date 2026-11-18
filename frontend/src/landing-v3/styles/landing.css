@@ -33,6 +33,12 @@
   --font-mono: var(--font-geist-mono), "Geist Mono Variable", ui-monospace, monospace;
 }
 
+@theme {
+  /* Emitted (non-inline) so .lv-* classes can read them via var(). */
+  --font-tambal-sans: var(--font-geist), system-ui, sans-serif;
+  --font-tambal-mono: var(--font-geist-mono), ui-monospace, Menlo, Consolas, monospace;
+}
+
 .landing-v3,
 .demo-app {
   --lv-void: #070b14;
@@ -56,9 +62,29 @@
   --lv-ink-muted: #475569;
   --lv-ink-line: rgba(11, 18, 32, 0.12);
 
+  /* @theme inline does not emit variables, so arbitrary values and inline
+     styles that say var(--color-*) need these aliases inside the scope. */
+  --color-void: var(--lv-void);
+  --color-void-2: var(--lv-void-2);
+  --color-void-3: var(--lv-void-3);
+  --color-line: var(--lv-line);
+  --color-line-strong: var(--lv-line-strong);
+  --color-fg: var(--lv-text);
+  --color-fg-muted: var(--lv-text-muted);
+  --color-fg-faint: var(--lv-text-faint);
+  --color-primary: var(--lv-primary);
+  --color-primary-text: var(--lv-primary-text);
+  --color-accent: var(--lv-accent);
+  --color-accent-2: var(--lv-accent-2);
+  --color-paper: var(--lv-paper);
+  --color-paper-2: var(--lv-paper-2);
+  --color-ink: var(--lv-ink);
+  --color-ink-muted: var(--lv-ink-muted);
+  --color-ink-line: var(--lv-ink-line);
+
   background: var(--lv-void);
   color: var(--lv-text);
-  font-family: var(--font-sans);
+  font-family: var(--font-tambal-sans);
   font-size: 16px;
   line-height: 26px;
   -webkit-font-smoothing: antialiased;
@@ -70,6 +96,7 @@ body:has(.demo-app) {
   background: #070b14;
 }
 
+@layer components {
 /* Type scale. Headings track -3%, sentence case only. */
 .lv-hero {
   font-size: 42px;
@@ -96,14 +123,14 @@ body:has(.demo-app) {
   line-height: 28px;
 }
 .lv-label {
-  font-family: var(--font-mono);
+  font-family: var(--font-tambal-mono);
   font-size: 13px;
   line-height: 18px;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
 }
 .lv-num {
-  font-family: var(--font-mono);
+  font-family: var(--font-tambal-mono);
   font-variant-numeric: tabular-nums;
 }
 @media (min-width: 768px) {
@@ -212,24 +239,6 @@ body:has(.demo-app) {
     animation-delay: 360ms;
   }
 }
-@keyframes lv-rise {
-  from {
-    transform: translateY(105%);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-@keyframes lv-fade {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
 
 /* Source strip marquee. Pauses on hover, focus, the global pause toggle, and
    reduced motion (where it also stops being a loop). */
@@ -245,11 +254,6 @@ body:has(.demo-app) {
 .lv-marquee:focus-within .lv-marquee-track,
 [data-motion="paused"] .lv-marquee-track {
   animation-play-state: paused;
-}
-@keyframes lv-marquee {
-  to {
-    transform: translateX(-50%);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .lv-marquee {
@@ -301,11 +305,6 @@ body:has(.demo-app) {
 }
 
 /* Highlighted pricing plan: slowly rotating conic border (CSS only). */
-@property --lv-angle {
-  syntax: "<angle>";
-  initial-value: 0deg;
-  inherits: false;
-}
 .lv-conic {
   position: relative;
   border-radius: var(--radius-card);
@@ -328,11 +327,6 @@ body:has(.demo-app) {
   }
   [data-motion="paused"] .lv-conic {
     animation-play-state: paused;
-  }
-}
-@keyframes lv-spin {
-  to {
-    --lv-angle: 360deg;
   }
 }
 
@@ -398,4 +392,43 @@ body:has(.demo-app) {
 }
 .lv-no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+}
+
+@property --lv-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes lv-rise {
+  from {
+    transform: translateY(105%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes lv-fade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes lv-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes lv-spin {
+  to {
+    --lv-angle: 360deg;
+  }
 }

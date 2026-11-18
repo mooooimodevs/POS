@@ -26,7 +26,7 @@ vec3 displaced(vec3 n, float breath, float amp) {
 void main() {
   vec3 n0 = normalize(position);
   float breath = sin(uTime * 0.7) * 0.018;
-  float amp = 0.11 + uPulse * 0.07;
+  float amp = 0.075 + uPulse * 0.06;
   vec3 p = displaced(n0, breath, amp);
 
   // Normal from two neighbouring samples on the tangent plane.

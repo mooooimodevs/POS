@@ -34,7 +34,7 @@ export function TerrainShader({ id, variant, progress, className }: Props) {
   const uniforms = useMemo(
     () => ({
       uTime: { value: 0 },
-      uAmp: { value: hero ? 1.25 : 0.8 },
+      uAmp: { value: hero ? 1.05 : 0.7 },
       uDim: { value: hero ? 0 : 0.25 },
       uVignette: { value: hero ? 0.85 : 0.3 },
       uContour: { value: hero ? 0.5 : 0.35 },
@@ -100,7 +100,7 @@ export function TerrainShader({ id, variant, progress, className }: Props) {
             camera.lookAt(TARGET);
             if (progress) {
               const v = Math.min(Math.max(progress.get(), 0), 1);
-              setUniform(uniforms, "uAmp", (hero ? 1.25 : 0.8) * (1 - v * 0.6));
+              setUniform(uniforms, "uAmp", (hero ? 1.05 : 0.7) * (1 - v * 0.6));
               setUniform(uniforms, "uDim", (hero ? 0 : 0.25) + v * 0.55);
             }
           }}

@@ -44,13 +44,15 @@ function OrbitCard({ t, i, n, rot, isActive }: { t: Testimonial; i: number; n: n
   const depth = useTransform(angle, (a) => (Math.cos(a) + 1) / 2); // 1 front, 0 back
   const transform = useTransform(angle, (a) => {
     const d = (Math.cos(a) + 1) / 2;
-    const x = Math.sin(a) * 440;
-    const y = (1 - d) * -46;
+    // Tilted ellipse: front card sits low so the orb shows above it,
+    // back cards ride high and small behind the orb.
+    const x = Math.sin(a) * 460;
+    const y = (d - 0.5) * 230;
     const z = (d - 1) * 320;
     const s = 0.6 + 0.4 * d;
     return `translate(-50%, -50%) translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, ${z.toFixed(1)}px) scale(${s.toFixed(3)})`;
   });
-  const opacity = useTransform(depth, (d) => 0.14 + 0.86 * d * d);
+  const opacity = useTransform(depth, (d) => Math.round((0.14 + 0.86 * d * d) * 1000) / 1000);
   const zIndex = useTransform(depth, (d) => Math.round(d * 100));
 
   return (
@@ -142,7 +144,7 @@ export function OrbitRing({ items, active, onChange, scrollOffset, autoPaused }:
           start.current = null;
           drag.set(0);
         }}
-        className="relative h-[560px] touch-pan-y select-none [perspective:1400px] [transform-style:preserve-3d] active:cursor-grabbing"
+        className="relative h-[640px] touch-pan-y select-none [perspective:1400px] [transform-style:preserve-3d] active:cursor-grabbing"
         style={{ cursor: "grab" }}
       >
         {items.map((t, i) => (

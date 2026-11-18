@@ -54,7 +54,7 @@ export function useShaderModule(enabled: boolean): ShaderModule | null {
     let alive = true;
     const load = () => {
       modulePromise ??= import("./ShaderCanvas");
-      modulePromise.then((m) => alive && setMod(m)).catch(() => undefined);
+      modulePromise.then((m) => alive && setMod(m)).catch((err) => console.error("[landing-v3] shader module failed", err));
     };
     const idle = () => {
       const ric = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 200));

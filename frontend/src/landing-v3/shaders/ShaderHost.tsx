@@ -14,27 +14,33 @@ import { useMotionPrefs } from "../components/MotionPrefs";
   canvas (and loses its context) before the new one mounts.
 */
 
-type HostApi = { report: (id: string, ratio: number) => void; activeId: string | null };
-const HostCtx = createContext<HostApi | null>(null);
+type Report = (id: string, visibleArea: number) => void;
+// Split so slots depend on a stable `report`, and only re-render on activeId.
+const ReportCtx = createContext<Report | null>(null);
+const ActiveCtx = createContext<string | null>(null);
 
 export function ShaderHost({ children }: { children: React.ReactNode }) {
-  const ratios = useRef(new Map<string, number>());
+  const areas = useRef(new Map<string, number>());
   const [activeId, setActiveId] = useState<string | null>(null);
 
-  const report = useCallback((id: string, ratio: number) => {
-    ratios.current.set(id, ratio);
+  const report = useCallback<Report>((id, area) => {
+    areas.current.set(id, area);
     let best: string | null = null;
-    let bestRatio = 0.01;
-    for (const [k, r] of ratios.current) {
-      if (r > bestRatio) {
+    let bestArea = 4000; // ignore slivers under ~4000 px²
+    for (const [k, a] of areas.current) {
+      if (a > bestArea) {
         best = k;
-        bestRatio = r;
+        bestArea = a;
       }
     }
     setActiveId((prev) => (prev === best ? prev : best));
   }, []);
 
-  return <HostCtx.Provider value={{ report, activeId }}>{children}</HostCtx.Provider>;
+  return (
+    <ReportCtx.Provider value={report}>
+      <ActiveCtx.Provider value={activeId}>{children}</ActiveCtx.Provider>
+    </ReportCtx.Provider>
+  );
 }
 
 export type SlotRender = (Canvas: ComponentType<ShaderCanvasProps>, base: Pick<ShaderCanvasProps, "running" | "quality" | "onReady" | "onError" | "className">) => React.ReactNode;
@@ -52,7 +58,8 @@ type SlotProps = {
 const THRESHOLDS = Array.from({ length: 11 }, (_, i) => i / 10);
 
 export function ShaderSlot({ id, fallbackClass, fallbackSrc, className, render }: SlotProps) {
-  const host = useContext(HostCtx);
+  const report = useContext(ReportCtx);
+  const activeId = useContext(ActiveCtx);
   const ref = useRef<HTMLDivElement>(null);
   const support = useWebGLSupport();
   const { paused } = useMotionPrefs();
@@ -70,18 +77,19 @@ export function ShaderSlot({ id, fallbackClass, fallbackSrc, className, render }
       ([entry]) => {
         if (!entry) return;
         setVisible(entry.isIntersecting);
-        host?.report(id, entry.isIntersecting ? entry.intersectionRatio : 0);
+        const r = entry.intersectionRect;
+        report?.(id, entry.isIntersecting ? r.width * r.height : 0);
       },
       { threshold: THRESHOLDS },
     );
     io.observe(el);
     return () => {
       io.disconnect();
-      host?.report(id, 0);
+      report?.(id, 0);
     };
-  }, [host, id]);
+  }, [report, id]);
 
-  const active = (host ? host.activeId === id : visible) && !failed;
+  const active = (report ? activeId === id : visible) && !failed;
   const mount = support.status === "ok" && mod && active;
 
   return (
@@ -109,7 +117,10 @@ export function ShaderSlot({ id, fallbackClass, fallbackSrc, className, render }
           Canvas={mod.default}
           running={visible && !paused}
           quality={quality}
-          onError={() => setFailed(true)}
+          onError={(reason?: string) => {
+            console.warn(`[landing-v3] shader ${id} fell back: ${reason ?? "unknown"}`);
+            setFailed(true);
+          }}
         />
       ) : null}
     </div>
@@ -117,7 +128,7 @@ export function ShaderSlot({ id, fallbackClass, fallbackSrc, className, render }
 }
 
 /** Owns the fade-in state, so it resets whenever the canvas unmounts. */
-function CanvasLayer({ render, Canvas, running, quality, onError }: { render: SlotRender; Canvas: ComponentType<ShaderCanvasProps>; running: boolean; quality: "high" | "low"; onError: () => void }) {
+function CanvasLayer({ render, Canvas, running, quality, onError }: { render: SlotRender; Canvas: ComponentType<ShaderCanvasProps>; running: boolean; quality: "high" | "low"; onError: (reason?: string) => void }) {
   const [ready, setReady] = useState(false);
   return (
     <div className="absolute inset-0 transition-opacity duration-700" style={{ opacity: ready ? 1 : 0 }}>

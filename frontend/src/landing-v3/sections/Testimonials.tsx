@@ -28,7 +28,7 @@ export function Testimonials() {
 
         {orbit ? (
           <div className="relative mt-10">
-            <OrbShader id="orb" activeIndex={active} count={TESTIMONIALS.length} className="pointer-events-none absolute top-[calc(50%-28px)] left-1/2 h-[380px] w-[380px] -translate-x-1/2 -translate-y-1/2 rounded-full" />
+            <OrbShader id="orb" activeIndex={active} count={TESTIMONIALS.length} className="pointer-events-none absolute top-[calc(50%-90px)] left-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full" />
             <OrbitRing items={TESTIMONIALS} active={active} onChange={onChange} scrollOffset={scrollOffset} autoPaused={paused} />
           </div>
         ) : (
