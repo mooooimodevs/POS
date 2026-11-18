@@ -90,7 +90,7 @@ export function DemoVideo() {
     <section id="demo" aria-labelledby="demo-title" className="scroll-mt-20 py-24 sm:py-32">
       <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
         <div className="max-w-[720px]">
-          <h2 id="demo-title" className="lv-h2 text-fg">Satu warung, lima pertanyaan, dua puluh detik.</h2>
+          <h2 id="demo-title" className="lv-h2 text-fg">Satu warung, lima pertanyaan, kurang dari 20 detik.</h2>
           <p className="lv-lead mt-5 text-fg-muted">
             Rekaman Mode Demo apa adanya. Pilih bab di samping untuk lompat ke bagian yang kamu cari.
           </p>
