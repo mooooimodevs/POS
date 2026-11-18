@@ -1,0 +1,25 @@
+@import "tailwindcss";
+@import "../landing-v3/styles/landing.css";
+
+@layer base {
+  /* R-39: one pointer rule for every enabled control. */
+  a[href],
+  button:not(:disabled),
+  summary,
+  select,
+  label[for],
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"],
+  [role="switch"],
+  input[type="checkbox"],
+  input[type="radio"] {
+    cursor: pointer;
+  }
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+}

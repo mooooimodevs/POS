@@ -1,0 +1,401 @@
+/*
+  Landing v3 "Tech Shader" tokens.
+  Values live only under .landing-v3 (and the /demo shell, which shares the
+  palette so its screenshots match). Tailwind utilities point at these vars,
+  so outside the scope they resolve to nothing and app tokens stay untouched.
+*/
+
+@theme inline {
+  --color-void: var(--lv-void);
+  --color-void-2: var(--lv-void-2);
+  --color-void-3: var(--lv-void-3);
+  --color-line: var(--lv-line);
+  --color-line-strong: var(--lv-line-strong);
+  --color-fg: var(--lv-text);
+  --color-fg-muted: var(--lv-text-muted);
+  --color-fg-faint: var(--lv-text-faint);
+  --color-primary: var(--lv-primary);
+  --color-primary-hover: var(--lv-primary-hover);
+  --color-primary-text: var(--lv-primary-text);
+  --color-accent: var(--lv-accent);
+  --color-accent-2: var(--lv-accent-2);
+  --color-paper: var(--lv-paper);
+  --color-paper-2: var(--lv-paper-2);
+  --color-ink: var(--lv-ink);
+  --color-ink-muted: var(--lv-ink-muted);
+  --color-ink-line: var(--lv-ink-line);
+
+  --radius-card: 16px;
+  --radius-btn: 10px;
+  --radius-frame: 20px;
+
+  --font-sans: var(--font-geist), "Geist Variable", system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), "Geist Mono Variable", ui-monospace, monospace;
+}
+
+.landing-v3,
+.demo-app {
+  --lv-void: #070b14;
+  --lv-void-2: #0c1222;
+  --lv-void-3: #131b30;
+  --lv-line: rgba(148, 163, 184, 0.14);
+  --lv-line-strong: rgba(148, 163, 184, 0.28);
+  --lv-text: #e6eaf2;
+  --lv-text-muted: #94a3b8;
+  --lv-text-faint: #5b6782;
+  --lv-primary: #2557e6;
+  --lv-primary-hover: #1d47c4;
+  /* Added for contrast: #2557E6 on void is 3.36:1, #7C9CFF is 7.55:1. */
+  --lv-primary-text: #7c9cff;
+  --lv-accent: #22d3ee;
+  --lv-accent-2: #7c5cff;
+  --lv-paper: #f5f7fb;
+  --lv-paper-2: #ffffff;
+  --lv-ink: #0b1220;
+  /* Added for contrast: supporting text on paper, 7.07:1. */
+  --lv-ink-muted: #475569;
+  --lv-ink-line: rgba(11, 18, 32, 0.12);
+
+  background: var(--lv-void);
+  color: var(--lv-text);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 26px;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "ss01" on;
+}
+
+body:has(.landing-v3),
+body:has(.demo-app) {
+  background: #070b14;
+}
+
+/* Type scale. Headings track -3%, sentence case only. */
+.lv-hero {
+  font-size: 42px;
+  line-height: 46px;
+  letter-spacing: -0.03em;
+  font-weight: 560;
+  text-wrap: balance;
+}
+.lv-h2 {
+  font-size: 32px;
+  line-height: 36px;
+  letter-spacing: -0.03em;
+  font-weight: 560;
+  text-wrap: balance;
+}
+.lv-h3 {
+  font-size: 22px;
+  line-height: 30px;
+  letter-spacing: -0.02em;
+  font-weight: 560;
+}
+.lv-lead {
+  font-size: 18px;
+  line-height: 28px;
+}
+.lv-label {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+.lv-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 768px) {
+  .lv-hero {
+    font-size: 72px;
+    line-height: 76px;
+  }
+  .lv-h2 {
+    font-size: 48px;
+    line-height: 52px;
+  }
+}
+
+/* Focus: 2px accent ring, 10.9:1 on void, visible on paper via inner ink ring. */
+.landing-v3 :focus-visible,
+.demo-app :focus-visible {
+  outline: 2px solid var(--lv-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.lv-on-paper :focus-visible {
+  outline-color: var(--lv-primary);
+}
+
+/* Buttons */
+.lv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: var(--radius-btn);
+  font-size: 15px;
+  font-weight: 520;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    transform 120ms ease;
+}
+.lv-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.lv-btn-primary {
+  background: var(--lv-primary);
+  color: #fff;
+}
+.lv-btn-primary:hover {
+  background: var(--lv-primary-hover);
+}
+.lv-btn-ghost {
+  background: transparent;
+  color: var(--lv-text);
+  box-shadow: inset 0 0 0 1px var(--lv-line-strong);
+}
+.lv-btn-ghost:hover {
+  background: var(--lv-void-3);
+  box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.42);
+}
+.lv-on-paper .lv-btn-ghost {
+  color: var(--lv-ink);
+  box-shadow: inset 0 0 0 1px rgba(11, 18, 32, 0.24);
+}
+.lv-on-paper .lv-btn-ghost:hover {
+  background: #e9edf5;
+}
+.lv-btn:disabled,
+.lv-btn[aria-disabled="true"] {
+  opacity: 0.5;
+}
+
+.lv-link {
+  color: var(--lv-primary-text);
+  text-decoration: underline;
+  text-decoration-color: rgba(124, 156, 255, 0.4);
+  text-underline-offset: 3px;
+}
+.lv-link:hover {
+  text-decoration-color: currentColor;
+}
+.lv-on-paper .lv-link {
+  color: var(--lv-primary);
+  text-decoration-color: rgba(37, 87, 230, 0.4);
+}
+
+/* Hero headline mask reveal (transform only). */
+.lv-mask-line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+.lv-mask-line > span {
+  display: block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lv-mask-line > span {
+    animation: lv-rise 600ms cubic-bezier(0.2, 0.7, 0.1, 1) both;
+    animation-delay: calc(var(--i, 0) * 70ms + 80ms);
+  }
+  .lv-after-title {
+    animation: lv-fade 600ms ease both;
+    animation-delay: 360ms;
+  }
+}
+@keyframes lv-rise {
+  from {
+    transform: translateY(105%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes lv-fade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Source strip marquee. Pauses on hover, focus, the global pause toggle, and
+   reduced motion (where it also stops being a loop). */
+.lv-marquee {
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.lv-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: lv-marquee 60s linear infinite;
+}
+.lv-marquee:hover .lv-marquee-track,
+.lv-marquee:focus-within .lv-marquee-track,
+[data-motion="paused"] .lv-marquee-track {
+  animation-play-state: paused;
+}
+@keyframes lv-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lv-marquee {
+    mask-image: none;
+  }
+  .lv-marquee-track {
+    animation: none;
+    flex-wrap: wrap;
+    width: auto;
+    justify-content: center;
+  }
+  .lv-marquee-dup {
+    display: none;
+  }
+}
+
+/* Spotlight card: radial light follows --x/--y, border brightens. */
+.lv-spot {
+  position: relative;
+  isolation: isolate;
+  background: var(--lv-void-2);
+  border-radius: var(--radius-card);
+  box-shadow: inset 0 0 0 1px var(--lv-line);
+  transition: box-shadow 200ms ease;
+}
+.lv-spot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(
+    420px circle at var(--x, 50%) var(--y, 0%),
+    rgba(34, 211, 238, 0.09),
+    transparent 60%
+  );
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+.lv-spot:hover::before,
+.lv-spot:focus-within::before {
+  opacity: 1;
+}
+.lv-spot:hover,
+.lv-spot:focus-within {
+  box-shadow:
+    inset 0 0 0 1px rgba(34, 211, 238, 0.32),
+    0 0 0 1px rgba(34, 211, 238, 0.06);
+}
+
+/* Highlighted pricing plan: slowly rotating conic border (CSS only). */
+@property --lv-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+.lv-conic {
+  position: relative;
+  border-radius: var(--radius-card);
+  background:
+    linear-gradient(var(--lv-paper-2), var(--lv-paper-2)) padding-box,
+    conic-gradient(
+        from var(--lv-angle),
+        var(--lv-primary),
+        var(--lv-accent) 25%,
+        var(--lv-primary) 50%,
+        rgba(37, 87, 230, 0.35) 75%,
+        var(--lv-primary)
+      )
+      border-box;
+  border: 1.5px solid transparent;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lv-conic {
+    animation: lv-spin 9s linear infinite;
+  }
+  [data-motion="paused"] .lv-conic {
+    animation-play-state: paused;
+  }
+}
+@keyframes lv-spin {
+  to {
+    --lv-angle: 360deg;
+  }
+}
+
+/* Accordion height via grid rows (no height animation). */
+.lv-acc-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 260ms cubic-bezier(0.2, 0.7, 0.1, 1);
+}
+.lv-acc-panel[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+.lv-acc-panel > div {
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lv-acc-panel {
+    transition: none;
+  }
+}
+
+/* How-it-works connector draws in once (scaleX, transform only). */
+.lv-draw {
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 900ms cubic-bezier(0.2, 0.7, 0.1, 1);
+}
+.lv-draw[data-on="true"] {
+  transform: scaleX(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lv-draw {
+    transform: none;
+    transition: none;
+  }
+}
+
+/* Shader fallback: static gradient sits under the AVIF and the live canvas,
+   so neither arrival shifts layout. */
+.lv-shader-fallback-terrain {
+  background:
+    radial-gradient(80% 60% at 75% 70%, rgba(37, 87, 230, 0.45), transparent 70%),
+    radial-gradient(40% 30% at 82% 62%, rgba(34, 211, 238, 0.18), transparent 70%),
+    linear-gradient(180deg, #070b14 0%, #0c1222 60%, #070b14 100%);
+}
+.lv-shader-fallback-orb {
+  background:
+    radial-gradient(closest-side, rgba(37, 87, 230, 0.55), rgba(124, 92, 255, 0.25) 60%, transparent 72%),
+    #070b14;
+}
+
+.sr-only-focusable:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.lv-no-scrollbar {
+  scrollbar-width: none;
+}
+.lv-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
