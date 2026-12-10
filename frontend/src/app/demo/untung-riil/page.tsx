@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ChannelProfit } from "@/demo/ui/ChannelProfit";
 import { PageHead } from "@/demo/PageHead";
 
-export const metadata: Metadata = { title: "Untung Riil · Mode Demo Tambal" };
+export const metadata: Metadata = { title: "Untung Riil · Mode Demo Arus" };
 
 export default function Page() {
   return (

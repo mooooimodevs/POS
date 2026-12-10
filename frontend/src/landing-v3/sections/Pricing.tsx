@@ -21,7 +21,7 @@ function PlanCta({ plan }: { plan: Plan }) {
         </button>
       );
     }
-    return <a href={`mailto:${CONTACT_EMAIL}?subject=Paket%20Mitra%20Tambal`} className={cls}>{plan.cta.label}</a>;
+    return <a href={`mailto:${CONTACT_EMAIL}?subject=Paket%20Mitra%20Arus`} className={cls}>{plan.cta.label}</a>;
   }
   return <Link href={plan.cta.href} className={cls}>{plan.cta.label}</Link>;
 }
@@ -34,8 +34,8 @@ export function Pricing() {
       <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
         <div className="flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
           <div className="max-w-[600px]">
-            <h2 id="harga-title" className="lv-h2">Bayar lebih kecil dari bocor yang ditambal.</h2>
-            <p className="lv-lead mt-5 text-ink-muted">Mulai dari satu kali audit gratis. Naik paket kalau bocornya memang ada.</p>
+            <h2 id="harga-title" className="lv-h2">Biaya langganan lebih kecil dari kebocoran yang tertutup.</h2>
+            <p className="lv-lead mt-5 text-ink-muted">Mulai dari satu audit gratis. Ambil paket bulanan hanya kalau audit menemukan kebocoran.</p>
           </div>
           <div className="flex flex-col items-start gap-2 md:items-end">
             <PriceToggle value={billing} onChange={setBilling} />
@@ -86,7 +86,7 @@ export function Pricing() {
 
         <div className="mt-8 flex flex-col gap-2 md:flex-row md:items-baseline md:justify-between">
           <p className="text-[16px] leading-[26px]">
-            Kalau Tambal menyelamatkan <span className="lv-num">Rp500 rb</span>/bulan, paket Usaha kembali <span className="lv-num">{Math.floor(ROI_SAVED / usaha.monthly!)}×</span>.
+            Contoh: kalau kebocoran yang tertutup <span className="lv-num">Rp500 rb</span> per bulan, itu sama dengan <span className="lv-num">{Math.floor(ROI_SAVED / usaha.monthly!)}×</span> biaya paket Usaha.
           </p>
           <p className="text-[14px] leading-5 text-ink-muted">Harga ilustrasi untuk prototipe. Belum ada pembayaran sungguhan.</p>
         </div>

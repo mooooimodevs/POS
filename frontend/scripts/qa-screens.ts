@@ -13,11 +13,11 @@ const WIDTHS = process.argv.slice(4).map(Number).filter(Boolean);
 const widths = WIDTHS.length ? WIDTHS : [390, 1440];
 mkdirSync("qa", { recursive: true });
 
-const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+const browser = await chromium.launch();
 for (const w of widths) {
   const page = await browser.newPage({ viewport: { width: w, height: w < 768 ? 844 : 900 }, deviceScaleFactor: 1 });
-  // Software WebGL is too slow to animate; hold the shader on one frame.
-  await page.addInitScript(() => localStorage.setItem("tambal.landing.motionPaused", "1"));
+  // Hold looping animations so screenshots are stable.
+  await page.addInitScript(() => localStorage.setItem("arus.landing.motionPaused", "1"));
   const errors: string[] = [];
   page.on("console", (m) => {
     if (m.type() === "error" || m.type() === "warning") errors.push(`${m.type()}: ${m.text().slice(0, 160)}`);
@@ -56,7 +56,7 @@ for (const w of widths) {
   });
   const name = `qa/${PATH === "/" ? "home" : PATH.replace(/\//g, "_")}-${w}.png`;
   // Viewport-by-viewport capture, stitched. A single fullPage shot resizes the
-  // viewport to the page height, which makes software WebGL time out.
+  // viewport to the page height, which would unpin the scroll demo.
   const vh = page.viewportSize()!.height;
   const total = await page.evaluate(() => document.documentElement.scrollHeight);
   const parts: { input: Buffer; top: number; left: number }[] = [];

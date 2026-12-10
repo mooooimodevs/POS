@@ -1,59 +1,40 @@
-"use client";
+import { PLACEHOLDER_LABEL, TESTIMONIALS, initials } from "../data/testimonials";
 
-import { useCallback, useRef, useState } from "react";
-import { useScroll, useTransform } from "motion/react";
-import { OrbShader } from "../shaders/OrbShader";
-import { OrbitRing, TestimonialCard } from "../components/OrbitRing";
-import { useMotionPrefs } from "../components/MotionPrefs";
-import { TESTIMONIALS } from "../data/testimonials";
-
+/*
+  All quotes visible at once in a plain grid: nothing to scroll, drag or wait
+  for. Placeholder slots stay labelled until real interviews come in.
+*/
 export function Testimonials() {
-  const ref = useRef<HTMLElement>(null);
-  const { wide, reduced, paused } = useMotionPrefs();
-  const [active, setActive] = useState(0);
-  const onChange = useCallback((i: number) => setActive(i), []);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
-  const scrollOffset = useTransform(scrollYProgress, [0, 1], reduced ? [0, 0] : [-0.4, 0.4]);
-  const orbit = wide && !reduced;
-
   return (
-    <section ref={ref} id="testimoni" aria-labelledby="testi-title" className="relative scroll-mt-20 overflow-hidden py-24 sm:py-32">
+    <section id="testimoni" aria-labelledby="testi-title" className="scroll-mt-20 py-24 sm:py-32">
       <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
-        <div className="mx-auto max-w-[640px] text-center">
-          <h2 id="testi-title" className="lv-h2 text-fg">Tempat untuk cerita pemilik warung.</h2>
+        <div className="max-w-[640px]">
+          <h2 id="testi-title" className="lv-h2 text-fg">Cerita dari pemilik usaha kuliner.</h2>
           <p className="lv-lead mt-5 text-fg-muted">
-            Bagian ini menunggu hasil wawancara dengan pemilik usaha kuliner. Sampai kutipan asli masuk, kartu di bawah hanya penanda tempat.
+            Kami sedang mewawancarai pemilik warung dan kedai. Kutipan mereka dipasang di sini setelah mereka memberi izin tertulis. Sampai saat itu, kartu di bawah masih kosong.
           </p>
         </div>
 
-        {orbit ? (
-          <div className="relative mt-10">
-            <OrbShader id="orb" activeIndex={active} count={TESTIMONIALS.length} className="pointer-events-none absolute top-[calc(50%-90px)] left-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full" />
-            <OrbitRing items={TESTIMONIALS} active={active} onChange={onChange} scrollOffset={scrollOffset} autoPaused={paused} />
-          </div>
-        ) : (
-          <div className="mt-10">
-            {!reduced ? (
-              <OrbShader id="orb" activeIndex={active} count={TESTIMONIALS.length} className="relative mx-auto mb-8 h-[160px] w-[160px] rounded-full" />
-            ) : null}
-            <ul
-              className={reduced ? "grid gap-4 md:grid-cols-2" : "lv-no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-2"}
-              aria-label="Daftar testimoni"
-              onScroll={(e) => {
-                const el = e.currentTarget;
-                const card = el.firstElementChild as HTMLElement | null;
-                if (!card) return;
-                setActive(Math.round(el.scrollLeft / (card.offsetWidth + 12)));
-              }}
-            >
-              {TESTIMONIALS.map((t, i) => (
-                <li key={t.id} className={reduced ? "" : "w-[84%] max-w-[340px] shrink-0 snap-start"} aria-label={`Testimoni ${i + 1} dari ${TESTIMONIALS.length}`}>
-                  <TestimonialCard t={t} front />
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+        <ul className="mt-12 grid gap-4 md:grid-cols-3">
+          {TESTIMONIALS.map((t) => (
+            <li key={t.id}>
+              <figure className="flex h-full flex-col rounded-[var(--radius-card)] bg-void-2 p-6 shadow-[inset_0_0_0_1px_var(--color-line)]">
+                {t.isPlaceholder ? <p className="lv-label mb-4 self-start rounded-[6px] bg-void-3 px-2 py-0.5 text-fg-muted">{PLACEHOLDER_LABEL}</p> : null}
+                <blockquote className="text-[17px] leading-[27px] text-fg">“{t.quote}”</blockquote>
+                <p className="mt-4 text-[15px] leading-6 font-medium text-primary-text">{t.metric}</p>
+                <figcaption className="mt-auto flex items-center gap-3 border-t border-line pt-5">
+                  <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-void-3 text-[13px] font-medium text-fg">
+                    {initials(t.name)}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[15px] leading-5 font-medium text-fg">{t.name}</span>
+                    <span className="block text-[14px] leading-5 text-fg-muted">{t.business}, {t.city}</span>
+                  </span>
+                </figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

@@ -13,7 +13,7 @@ export type Plan = {
 };
 
 /*
-  Usaha disorot karena target utama Tambal adalah warung satu outlet, dan paket
+  Usaha disorot karena target utama Arus adalah warung satu outlet, dan paket
   ini yang menyelesaikan masalah tiap hari (bukan karena posisinya di tengah).
 */
 export const PLANS: Plan[] = [

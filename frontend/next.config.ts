@@ -1,19 +1,12 @@
 import type { NextConfig } from "next";
+import bundleAnalyzer from "@next/bundle-analyzer";
 
-// GLSL files are imported as strings. Next has no `?raw` query, so a loader
-// rule does the same job for both Turbopack (dev/build) and webpack (analyze).
+// `ANALYZE=true next build --webpack` writes .next/analyze/client.html.
+const withAnalyzer = bundleAnalyzer({ enabled: process.env.ANALYZE === "true", openAnalyzer: false });
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  turbopack: {
-    rules: {
-      "*.glsl": { loaders: ["raw-loader"], as: "*.js" },
-    },
-  },
-  webpack(config) {
-    config.module.rules.push({ test: /\.glsl$/, type: "asset/source" });
-    return config;
-  },
 };
 
-export default nextConfig;
+export default withAnalyzer(nextConfig);

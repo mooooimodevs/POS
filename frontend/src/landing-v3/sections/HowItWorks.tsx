@@ -7,17 +7,17 @@ const STEPS = [
   {
     n: "01",
     title: "Unggah data",
-    body: "Export CSV kasir, Excel, mutasi QRIS, atau laporan aplikasi pesan-antar. Format yang sudah kamu pakai.",
+    body: "Export CSV kasir, Excel, mutasi QRIS, atau laporan aplikasi pesan-antar. Pakai file yang sudah biasa kamu unduh.",
   },
   {
     n: "02",
     title: "Lihat bocornya",
-    body: "Tambal mencocokkan semuanya, lalu menyusun Peta Kebocoran: berapa rupiah, dari mana, sejak kapan.",
+    body: "Arus mencocokkan data penjualan, pembayaran, dan stok, lalu menyusun Peta Kebocoran: berapa rupiah yang hilang dan dari mana asalnya.",
   },
   {
     n: "03",
-    title: "Tambal",
-    body: "Tiap bocor datang dengan satu tindakan yang bisa dikerjakan minggu ini, dan perkiraan uang yang kembali.",
+    title: "Perbaiki yang terbesar",
+    body: "Tiap kebocoran punya satu langkah perbaikan yang bisa dikerjakan minggu ini, lengkap dengan perkiraan uang yang bisa kembali.",
   },
 ];
 
@@ -41,10 +41,10 @@ export function HowItWorks() {
   }, []);
 
   return (
-    <section aria-labelledby="cara-title" className="border-t border-line py-24 sm:py-32">
+    <section id="cara-kerja" aria-labelledby="cara-title" className="border-t border-line py-24 sm:py-32">
       <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
-        <h2 id="cara-title" className="lv-h2 max-w-[640px] text-fg">Dari file kasir ke tindakan, tanpa ganti cara kerja.</h2>
-        <p className="mt-4 max-w-[560px] text-[15px] leading-6 text-fg-muted">Di prototipe ini, langkah unggah memakai data contoh. Bagian lain berjalan seperti aslinya.</p>
+        <h2 id="cara-title" className="lv-h2 max-w-[640px] text-fg">Dari file kasir sampai langkah perbaikan, tanpa ganti aplikasi.</h2>
+        <p className="mt-4 max-w-[560px] text-[15px] leading-6 text-fg-muted">Prototipe ini belum bisa menerima file asli, jadi langkah pertama memakai data contoh. Perhitungan dan tampilan di langkah berikutnya sudah berjalan.</p>
 
         <ol ref={ref} className="relative mt-14 grid gap-10 md:grid-cols-3 md:gap-8">
           <span aria-hidden="true" className="absolute top-[11px] right-[16%] left-0 hidden h-px bg-line md:block" />

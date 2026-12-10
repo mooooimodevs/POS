@@ -1,5 +1,5 @@
 /*
-  Testimoni Orbit.
+  Testimoni.
   Belum ada wawancara UMKM, jadi semua entri adalah placeholder berlabel.
   Jangan isi nama, usaha, atau kutipan karangan (antislop R-18). Ganti satu
   per satu dengan kutipan asli hasil wawancara (dengan izin tertulis), lalu set
@@ -24,11 +24,11 @@ const slot = (n: number): Testimonial => ({
   name: "[Nama]",
   business: "[Jenis usaha]",
   city: "[Kota]",
-  metric: "[Metrik hasil setelah memakai Tambal]",
+  metric: "[Metrik hasil setelah memakai Arus]",
   isPlaceholder: true,
 });
 
-export const TESTIMONIALS: Testimonial[] = [1, 2, 3, 4, 5, 6].map(slot);
+export const TESTIMONIALS: Testimonial[] = [1, 2, 3].map(slot);
 
 export const PLACEHOLDER_LABEL = "Contoh, akan diganti hasil wawancara";
 

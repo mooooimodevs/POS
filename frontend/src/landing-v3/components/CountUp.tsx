@@ -16,16 +16,24 @@ export function CountUp({ value, format, duration = 1400 }: { value: number; for
   useEffect(() => {
     const el = ref.current;
     if (!el || reduced || done.current) return;
-    const rect = el.getBoundingClientRect();
-    if (rect.top < window.innerHeight && rect.bottom > 0) {
-      done.current = true;
-      return;
-    }
-    setShown(0);
     let raf = 0;
+    let first = true;
+    // The first observer callback says whether the number is already on
+    // screen (then it stays put); no getBoundingClientRect, no forced layout.
     const io = new IntersectionObserver(
       ([e]) => {
-        if (!e?.isIntersecting || done.current) return;
+        if (!e || done.current) return;
+        if (first) {
+          first = false;
+          if (e.isIntersecting) {
+            done.current = true;
+            io.disconnect();
+            return;
+          }
+          setShown(0);
+          return;
+        }
+        if (!e.isIntersecting || e.intersectionRatio < 0.6) return;
         done.current = true;
         io.disconnect();
         const t0 = performance.now();
@@ -36,7 +44,7 @@ export function CountUp({ value, format, duration = 1400 }: { value: number; for
         };
         raf = requestAnimationFrame(tick);
       },
-      { threshold: 0.6 },
+      { threshold: [0, 0.6] },
     );
     io.observe(el);
     return () => {

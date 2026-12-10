@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { geist, geistMono } from "./fonts";
+import { interTight, jakarta, outfit } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Tambal: lihat ke mana untung usahamu bocor",
+  title: "Arus: lihat ke mana untung usahamu bocor",
   description:
     "Dashboard untuk usaha kuliner yang menunjukkan berapa rupiah untung yang bocor, dari mana asalnya, dan apa yang perlu ditambal.",
 };
@@ -15,7 +15,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={`${geist.variable} ${geistMono.variable}`}>
+    <html lang="id" className={`${jakarta.variable} ${outfit.variable} ${interTight.variable}`}>
       <body>{children}</body>
     </html>
   );

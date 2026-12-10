@@ -7,19 +7,19 @@ export const FAQ: Faq[] = [
   },
   {
     q: "Harus ganti aplikasi kasir?",
-    a: "Tidak. Tambal dirancang membaca data yang sudah kamu punya: export CSV kasir, Excel, mutasi QRIS, laporan aplikasi pesan-antar, atau foto nota. Kasirnya tetap yang lama.",
+    a: "Tidak. Arus dirancang untuk membaca data yang sudah kamu punya: export CSV kasir, Excel, mutasi QRIS, dan laporan aplikasi pesan-antar. Pembacaan foto nota menyusul. Kasirnya tetap yang lama. Di prototipe ini unggahan file belum aktif.",
   },
   {
     q: "Apakah karyawan jadi dicurigai?",
-    a: "Radar Shift menunjukkan pola, bukan pelaku. Selisih kas sering datang dari kembalian, salah catat, atau uang keluar yang lupa ditulis. Gunakan sebagai bahan ngobrol bareng tim, bukan bukti.",
+    a: "Radar Shift menunjukkan pola, bukan pelaku. Selisih kas sering datang dari kembalian, salah catat, atau uang keluar yang lupa ditulis. Pakai sebagai bahan ngobrol dengan tim, bukan sebagai bukti.",
   },
   {
-    q: "AI-nya dipakai untuk apa?",
-    a: "Angka di Mode Demo dihitung dengan aturan yang bisa kamu cek sendiri: rata-rata, selisih, dan persentase. Pembacaan foto nota otomatis masih rencana, dan belum ada di prototipe ini.",
+    q: "Apakah Arus memakai AI?",
+    a: "Belum. Angka di Mode Demo dihitung dengan rumus biasa yang bisa kamu cek sendiri: rata-rata, selisih, dan persentase. Pembacaan foto nota otomatis masih rencana.",
   },
   {
     q: "Bisa dibuka di HP?",
-    a: "Bisa. Landing dan Mode Demo disusun mulai dari layar 360 px, jadi Peta Kebocoran dan Laporan Pagi tetap terbaca di HP.",
+    a: "Bisa. Landing dan Mode Demo disusun mulai dari layar 360 px, jadi Peta Kebocoran dan layar lain di Mode Demo tetap terbaca di HP.",
   },
   {
     q: "Cara mulainya bagaimana?",

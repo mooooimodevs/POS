@@ -1,39 +1,43 @@
 "use client";
 
-import { createContext, useContext, useMemo, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { createStoredFlag, useMediaQuery } from "../lib/clientStore";
+
+/*
+  Motion preferences are read from external stores, not React context.
+  Below-the-fold sections hydrate late inside their own Suspense boundaries;
+  a context value that changes after hydration (viewport width, the pause
+  flag) would reach those still-dehydrated boundaries and make React throw
+  their server HTML away. Store subscriptions do not propagate that way.
+*/
 
 type MotionPrefs = {
   /** OS-level prefers-reduced-motion. */
   reduced: boolean;
-  /** "Jeda gerak" pressed (or reduced motion): loops stop, shaders hold one frame. */
+  /** "Jeda gerak" pressed (or reduced motion): looping animations stop. */
   paused: boolean;
   setPaused: (v: boolean) => void;
-  /** Viewport >= 768px: tilt, parallax and cursor camera allowed. */
+  /** Viewport >= 768px. */
   wide: boolean;
 };
 
-const pausedFlag = createStoredFlag("tambal.landing.motionPaused");
+const pausedFlag = createStoredFlag("arus.landing.motionPaused");
 
-const Ctx = createContext<MotionPrefs>({ reduced: false, paused: false, setPaused: () => {}, wide: true });
-
-export function MotionPrefsProvider({ children }: { children: React.ReactNode }) {
+export function useMotionPrefs(): MotionPrefs {
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)", false);
-  const wide = useMediaQuery("(min-width: 768px)", true);
+  // Server assumes a phone (mobile-first): phones never re-render after
+  // hydration, desktops switch once.
+  const wide = useMediaQuery("(min-width: 768px)", false);
   const userPaused = useSyncExternalStore(pausedFlag.subscribe, pausedFlag.get, () => false);
-
-  const value = useMemo<MotionPrefs>(
-    () => ({ reduced, wide, paused: userPaused || reduced, setPaused: pausedFlag.set }),
-    [reduced, wide, userPaused],
-  );
-
-  return (
-    <Ctx.Provider value={value}>
-      <div data-motion={value.paused ? "paused" : "running"} className="contents">
-        {children}
-      </div>
-    </Ctx.Provider>
-  );
+  return { reduced, wide, paused: userPaused || reduced, setPaused: pausedFlag.set };
 }
 
-export const useMotionPrefs = () => useContext(Ctx);
+/** Exposes the pause state as data-motion for CSS loops (hero flow, conic border). */
+export function MotionPrefsProvider({ children }: { children: React.ReactNode }) {
+  const { paused } = useMotionPrefs();
+  return (
+    <div data-motion={paused ? "paused" : "running"} className="contents">
+      {children}
+    </div>
+  );
+}
