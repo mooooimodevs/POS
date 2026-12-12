@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
-import { LEAKS } from "@/demo/data";
-import { rpShort } from "@/demo/format";
+import { LEAKS } from "@/features/demo/data";
+import { rpShort } from "@/features/demo/format";
 import { ArusMark } from "./ArusLogo";
 
 /*

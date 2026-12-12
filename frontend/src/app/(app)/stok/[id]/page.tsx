@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ActionForm } from "@/app-ui/ActionForm";
-import { PageHeader } from "@/app-ui/PageHeader";
-import { StatusBadge } from "@/app-ui/StatusBadge";
+import { ActionForm } from "@/components/app/ActionForm";
+import { PageHeader } from "@/components/app/PageHeader";
+import { StatusBadge } from "@/components/app/StatusBadge";
 import { requireRole } from "@/lib/auth";
 import { getCosts, getPositions, projected } from "@/lib/data";
 import { date, dateTime, num, qty, rp } from "@/lib/format";

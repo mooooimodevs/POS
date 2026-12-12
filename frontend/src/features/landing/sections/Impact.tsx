@@ -1,8 +1,8 @@
 "use client";
 
 import { CountUp } from "../components/CountUp";
-import { LEAKS, recoverableMonthly, totalLeakMonthly, DEMO_OUTLET } from "@/demo/data";
-import { rpShort } from "@/demo/format";
+import { LEAKS, recoverableMonthly, totalLeakMonthly, DEMO_OUTLET } from "@/features/demo/data";
+import { rpShort } from "@/features/demo/format";
 
 const STATS = [
   { value: totalLeakMonthly, format: rpShort, label: "Total kebocoran per bulan" },

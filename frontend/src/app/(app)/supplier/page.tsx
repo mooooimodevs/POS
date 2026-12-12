@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { ActionForm } from "@/app-ui/ActionForm";
-import { PageHeader } from "@/app-ui/PageHeader";
+import { ActionForm } from "@/components/app/ActionForm";
+import { PageHeader } from "@/components/app/PageHeader";
 import { requireRole } from "@/lib/auth";
 import { createSupplier } from "./actions";
 

@@ -7,7 +7,7 @@ Status: rencana kerja, 2026-11-18. Repo dimulai dari nol (belum ada PRD.md, desa
 | Topik | Keputusan |
 |---|---|
 | Stack | Next.js (App Router) + React 19, Tailwind v4, `motion/react`, TypeScript strict, monorepo pnpm (`frontend/`) |
-| Mode antislop | During + audit akhir (`anti-slop/audit-001-2026-11-18.md`) |
+| Mode antislop | During + audit akhir (`docs/audit/antislop-001-2026-11-18.md`) |
 | Testimoni | Orbit dibangun, isi placeholder kurung `[Kutipan wawancara UMKM]` berlabel. Tanpa nama/kota karangan (R-18) |
 | Pola brief yang tetap dipakai (override R-37 tercatat) | Bento grid fitur, cara kerja 3 langkah, orb shader testimoni, gradien primary→accent-2→accent di shader |
 | Mode Demo | Route `/demo` minimal dengan data contoh berlabel, sumber screenshot, rekaman, dan potongan UI bento |
@@ -28,9 +28,9 @@ Status: rencana kerja, 2026-11-18. Repo dimulai dari nol (belum ada PRD.md, desa
 2. Hero: `sections/Hero.tsx`, `components/BrowserFrame.tsx`, shader `terrain`
 3. Sumber data: `sections/Sources.tsx` (marquee CSS)
 4. Video demo: `sections/DemoVideo.tsx`, `components/ChapterList.tsx`, `components/YouTubeFacade.tsx`
-5. Fitur bento: `sections/Features.tsx`, `components/SpotlightCard.tsx`, potongan UI dari `src/demo/ui/*`
+5. Fitur bento: `sections/Features.tsx`, `components/SpotlightCard.tsx`, potongan UI dari `src/features/demo/ui/*`
 6. Cara kerja + kalkulator: `sections/HowItWorks.tsx`, `components/LeakCalculator.tsx`
-7. Dampak: `sections/Impact.tsx`, `components/CountUp.tsx` (angka dihitung dari `src/demo/data.ts`)
+7. Dampak: `sections/Impact.tsx`, `components/CountUp.tsx` (angka dihitung dari `src/features/demo/data.ts`)
 8. Testimoni Orbit: `sections/Testimonials.tsx`, `components/OrbitRing.tsx`, shader `orb`
 9. Pricing: `sections/Pricing.tsx`, `components/PriceToggle.tsx`
 10. FAQ: `sections/Faq.tsx`

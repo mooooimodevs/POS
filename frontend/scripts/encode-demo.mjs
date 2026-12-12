@@ -4,7 +4,7 @@
     public/landing-v3/demo-loop.mp4   H.264 (faststart), 1280x800, no audio
     public/landing-v3/demo-poster.avif
     public/landing-v3/demo-id.vtt     Indonesian captions, one cue per chapter
-  and rewrites chapter timestamps in src/landing-v3/data/demo-chapters.ts.
+  and rewrites chapter timestamps in src/features/landing/data/demo-chapters.ts.
   Usage: node scripts/encode-demo.mjs
 */
 import { execFileSync } from "node:child_process";

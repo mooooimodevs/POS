@@ -5,7 +5,7 @@ import Link from "next/link";
 import { PriceToggle, RollingNumber, type Billing } from "../components/PriceToggle";
 import { AccordionItem } from "../components/Accordion";
 import { COMPARE, CONTACT_EMAIL, PLANS, type Plan } from "../data/pricing";
-import { rp } from "@/demo/format";
+import { rp } from "@/features/demo/format";
 
 const ROI_SAVED = 500_000;
 const usaha = PLANS.find((p) => p.id === "usaha")!;

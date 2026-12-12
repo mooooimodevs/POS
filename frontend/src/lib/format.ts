@@ -1,4 +1,4 @@
-export { rp, rpShort, pct } from "@/demo/format";
+export { rp, rpShort, pct } from "@/features/demo/format";
 
 const qf = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 });
 

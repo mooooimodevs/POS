@@ -1,4 +1,4 @@
-import { LandingV3 } from "@/landing-v3";
+import { LandingV3 } from "@/features/landing";
 
 export default function Home() {
   return <LandingV3 />;

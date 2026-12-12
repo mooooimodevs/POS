@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ActionForm } from "@/app-ui/ActionForm";
-import { PageHeader } from "@/app-ui/PageHeader";
+import { ActionForm } from "@/components/app/ActionForm";
+import { PageHeader } from "@/components/app/PageHeader";
 import { requireRole } from "@/lib/auth";
 import { pct, rp } from "@/lib/format";
 import { addLine, archiveMenu, deleteLine, updateMenu } from "../actions";
-import { getRecipeData } from "../data";
+import { getRecipeData } from "@/lib/recipes";
 
 export const metadata: Metadata = { title: "Resep" };
 

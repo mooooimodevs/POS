@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PageHeader } from "@/app-ui/PageHeader";
+import { PageHeader } from "@/components/app/PageHeader";
 import { requireRole } from "@/lib/auth";
 import { getCosts, getPositions, projected, stockFlag } from "@/lib/data";
 import { qty, rp, rpShort } from "@/lib/format";

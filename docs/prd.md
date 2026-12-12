@@ -15,14 +15,14 @@
 
 Arus saat ini adalah **prototipe frontend**. Yang sudah ada:
 
-- Landing page v3 (`frontend/src/landing-v3/`), pricing, FAQ, testimoni placeholder.
+- Landing page v3 (`frontend/src/features/landing/`), pricing, FAQ, testimoni placeholder.
 - Mode Demo (`/demo`) dengan data karangan berlabel: Peta Kebocoran, Radar Shift, Untung Riil per Channel, Cek Promo, Papan Basi + Saran Produksi.
 - Satu endpoint: `POST /api/public/leak-estimate` (kalkulator estimasi kebocoran).
 - Stack: Next.js 16 (App Router), React 19, TypeScript strict, Tailwind v4, monorepo pnpm.
 
 Yang **belum ada**: database, login, role, data sungguhan, integrasi POS. Halaman `/masuk` masih menulis "Akun belum dibuka".
 
-Artinya modul baru ini dibangun hampir dari nol di sisi backend. Yang bisa dipakai ulang: shell Next.js, design token, komponen UI, pola format rupiah (`src/demo/format.ts`), dan konsep yang sudah ada di demo (stok hampir basi, HPP per menu, porsi melebihi resep).
+Artinya modul baru ini dibangun hampir dari nol di sisi backend. Yang bisa dipakai ulang: shell Next.js, design token, komponen UI, pola format rupiah (`src/features/demo/format.ts`), dan konsep yang sudah ada di demo (stok hampir basi, HPP per menu, porsi melebihi resep).
 
 ### 1.2 Kebutuhan calon klien
 

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArusLogo } from "@/landing-v3/components/ArusLogo";
-import { DemoTabs } from "@/demo/DemoTabs";
-import { DEMO_OUTLET } from "@/demo/data";
+import { ArusLogo } from "@/features/landing/components/ArusLogo";
+import { DemoTabs } from "@/features/demo/DemoTabs";
+import { DEMO_OUTLET } from "@/features/demo/data";
 
 export const metadata: Metadata = {
   title: "Mode Demo Arus",

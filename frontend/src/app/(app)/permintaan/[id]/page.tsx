@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ActionForm } from "@/app-ui/ActionForm";
-import { PageHeader } from "@/app-ui/PageHeader";
-import { StatusBadge } from "@/app-ui/StatusBadge";
+import { ActionForm } from "@/components/app/ActionForm";
+import { PageHeader } from "@/components/app/PageHeader";
+import { StatusBadge } from "@/components/app/StatusBadge";
 import { requireRole } from "@/lib/auth";
 import { date, dateTime, qty, rp } from "@/lib/format";
 import { canSeePrices } from "@/lib/types";
 import { receive, setStatus, updateOrder } from "../actions";
-import { mapPr, prSelect, prTotal } from "../query";
+import { mapPr, prSelect, prTotal } from "@/lib/purchase-requests";
 
 export const metadata: Metadata = { title: "Detail permintaan" };
 

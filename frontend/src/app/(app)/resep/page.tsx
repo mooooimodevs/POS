@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ActionForm } from "@/app-ui/ActionForm";
-import { PageHeader } from "@/app-ui/PageHeader";
+import { ActionForm } from "@/components/app/ActionForm";
+import { PageHeader } from "@/components/app/PageHeader";
 import { requireRole } from "@/lib/auth";
 import { pct, rp } from "@/lib/format";
 import { createMenu } from "./actions";
-import { getRecipeData } from "./data";
+import { getRecipeData } from "@/lib/recipes";
 
 export const metadata: Metadata = { title: "Resep & HPP" };
 

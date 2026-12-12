@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PageHeader } from "@/app-ui/PageHeader";
-import { StatusBadge } from "@/app-ui/StatusBadge";
+import { PageHeader } from "@/components/app/PageHeader";
+import { StatusBadge } from "@/components/app/StatusBadge";
 import { requireRole } from "@/lib/auth";
 import { date, isoDay, rp } from "@/lib/format";
 import { canSeePrices, type PrStatus } from "@/lib/types";
-import { listPrs, OPEN, prTotal } from "./query";
+import { listPrs, OPEN, prTotal } from "@/lib/purchase-requests";
 
 export const metadata: Metadata = { title: "Permintaan" };
 

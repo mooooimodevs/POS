@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PageHeader } from "@/app-ui/PageHeader";
-import { StatusBadge } from "@/app-ui/StatusBadge";
+import { PageHeader } from "@/components/app/PageHeader";
+import { StatusBadge } from "@/components/app/StatusBadge";
 import { requireRole } from "@/lib/auth";
 import { getCosts, getPositions, stockFlag } from "@/lib/data";
 import { date, isoDay, qty, rp, rpShort } from "@/lib/format";
 import { STATUS_LABEL, type PrStatus } from "@/lib/types";
-import { listPrs, OPEN, prTotal } from "../permintaan/query";
+import { listPrs, OPEN, prTotal } from "@/lib/purchase-requests";
 
 export const metadata: Metadata = { title: "Dasbor" };
 

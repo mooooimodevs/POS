@@ -1,6 +1,6 @@
 @import "tailwindcss";
-@import "../landing-v3/styles/landing.css";
-@import "./arus-app.css";
+@import "../features/landing/styles/landing.css";
+@import "../styles/app.css";
 
 @layer base {
   /* R-39: one pointer rule for every enabled control. */

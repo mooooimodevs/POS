@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useMotionValueEvent, useScroll } from "motion/react";
 import { useMotionPrefs } from "../components/MotionPrefs";
 import { ArusMark } from "../components/ArusLogo";
-import { ShiftRadar } from "@/demo/ui/ShiftRadar";
+import { ShiftRadar } from "@/features/demo/ui/ShiftRadar";
 import {
   CHANNELS,
   DAYS,
@@ -20,14 +20,14 @@ import {
   promoResult,
   recoverableMonthly,
   totalLeakMonthly,
-} from "@/demo/data";
-import { pct, rp, rpShort } from "@/demo/format";
+} from "@/features/demo/data";
+import { pct, rp, rpShort } from "@/features/demo/format";
 
 /*
   Scroll-driven dashboard demo. The section pins while the reader scrolls
   through five screens of the Mode Demo dataset. Inside each screen the scroll
   first draws the chart, then highlights the finding in chart and table.
-  Every number below comes from @/demo/data, the labelled sample dataset.
+  Every number below comes from @/features/demo/data, the labelled sample dataset.
   Reduced motion or the page-level pause: no pin, all screens stacked and
   fully drawn.
 */

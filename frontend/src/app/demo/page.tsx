@@ -1,5 +1,5 @@
-import { LeakMap } from "@/demo/ui/LeakMap";
-import { PageHead } from "@/demo/PageHead";
+import { LeakMap } from "@/features/demo/ui/LeakMap";
+import { PageHead } from "@/features/demo/PageHead";
 
 export default function RingkasanPage() {
   return (

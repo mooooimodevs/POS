@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import Link from "next/link";
 import { LEAK_DEFAULTS, type FieldErrors, type LeakEstimate, type LeakInput } from "../lib/leakEstimate";
-import { rp } from "@/demo/format";
+import { rp } from "@/features/demo/format";
 
 type State =
   | { kind: "idle" }

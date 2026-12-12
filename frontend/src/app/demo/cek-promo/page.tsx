@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { PromoCheck } from "@/demo/ui/PromoCheck";
-import { PageHead } from "@/demo/PageHead";
+import { PromoCheck } from "@/features/demo/ui/PromoCheck";
+import { PageHead } from "@/features/demo/PageHead";
 
 export const metadata: Metadata = { title: "Cek Promo · Mode Demo Arus" };
 

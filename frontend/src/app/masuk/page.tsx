@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArusLogo } from "@/landing-v3/components/ArusLogo";
-import { ActionForm } from "@/app-ui/ActionForm";
+import { ArusLogo } from "@/features/landing/components/ArusLogo";
+import { ActionForm } from "@/components/app/ActionForm";
 import { supabaseEnv } from "@/lib/supabase/env";
 import { getSession, HOME } from "@/lib/auth";
 import { signIn } from "./actions";

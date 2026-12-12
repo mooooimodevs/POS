@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArusLogo } from "@/landing-v3/components/ArusLogo";
-import { NavLinks } from "@/app-ui/NavLinks";
+import { ArusLogo } from "@/features/landing/components/ArusLogo";
+import { NavLinks } from "@/components/app/NavLinks";
 import { requireRole, HOME } from "@/lib/auth";
 import { ROLE_LABEL, type Role } from "@/lib/types";
 import { signOut } from "../masuk/actions";
