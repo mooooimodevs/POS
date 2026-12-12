@@ -65,10 +65,10 @@ export async function setStatus(_prev: ActionState, fd: FormData): Promise<Actio
     p_no_surat_jalan: str(fd, "no_surat_jalan") || null,
   });
   if (error) return fail(error);
-  revalidatePath(`/permintaan/${prId}`);
   revalidatePath("/permintaan");
   revalidatePath("/stok");
-  return { ok: "Status diperbarui." };
+  // The form that sent this unmounts once the status changes, so confirm on the page instead.
+  redirect(`/permintaan/${prId}?ok=${status}`);
 }
 
 export async function receive(_prev: ActionState, fd: FormData): Promise<ActionState> {
@@ -84,7 +84,7 @@ export async function receive(_prev: ActionState, fd: FormData): Promise<ActionS
     p_catatan: str(fd, "catatan"),
   });
   if (error) return fail(error);
-  revalidatePath(`/permintaan/${prId}`);
+  revalidatePath("/permintaan");
   revalidatePath("/stok");
-  return { ok: data === "selesai" ? "Barang diterima. Permintaan selesai." : "Penerimaan sebagian dicatat." };
+  redirect(`/permintaan/${prId}?ok=${data === "selesai" ? "diterima" : "sebagian"}`);
 }

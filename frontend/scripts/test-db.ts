@@ -16,6 +16,7 @@ const seed = readFileSync(resolve(root, "supabase/seed.sql"), "utf8");
 const authStub = `
   create role anon nologin;
   create role authenticated nologin;
+  create role service_role nologin bypassrls;
   create schema auth;
   create table auth.users (
     id uuid primary key,
@@ -30,11 +31,9 @@ const authStub = `
   grant execute on function auth.uid() to anon, authenticated;
 `;
 
-const grants = `
-  grant usage on schema public to anon, authenticated;
-  grant select, insert, update, delete on all tables in schema public to anon, authenticated;
-  grant usage, select on all sequences in schema public to anon, authenticated;
-`;
+// Same grants as production: the migration, not a test-only blanket grant.
+const grants = readFileSync(resolve(root, "supabase/migrations/20261212010000_api_grants.sql"), "utf8");
+const profileSync = readFileSync(resolve(root, "supabase/migrations/20261212020000_profile_sync.sql"), "utf8");
 
 const USERS = {
   manajer: "a0000000-0000-0000-0000-000000000001",
@@ -93,16 +92,22 @@ async function main() {
   await db.exec(authStub);
   await db.exec(migration);
   await db.exec(grants);
+  await db.exec(profileSync);
   await db.exec(seed);
   await db.exec(`
     insert into auth.users (id, email, raw_app_meta_data, raw_user_meta_data) values
       ('${USERS.manajer}', 'manajer@contoh.test', '{"role":"manajer"}', '{"nama":"Manajer"}'),
       ('${USERS.gudang}', 'gudang@contoh.test', '{"role":"gudang"}', '{"nama":"Gudang"}'),
-      ('${USERS.purchasing}', 'purchasing@contoh.test', '{"role":"purchasing"}', '{"nama":"Purchasing"}'),
+      ('${USERS.purchasing}', 'purchasing@contoh.test', '{"provider":"email"}', '{"nama":"Purchasing"}'),
       ('${USERS.liar}', 'daftar.sendiri@contoh.test', '{}', '{"nama":"Daftar sendiri", "role":"manajer"}');
   `);
 
+  // Supabase Auth writes custom app_metadata after the insert; the update trigger must catch it.
+  await db.exec(`update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role":"purchasing"}' where id = '${USERS.purchasing}'`);
+
   console.log("Profil");
+  check("role yang ditulis setelah insert tetap membuat profil",
+    (await count(`select 1 from profiles where id = '${USERS.purchasing}' and role = 'purchasing'`)) === 1);
   check("pendaftaran tanpa app_metadata tidak dapat profil (role di user_metadata diabaikan)",
     (await count(`select 1 from profiles where id = '${USERS.liar}'`)) === 0);
 
@@ -130,7 +135,7 @@ async function main() {
   }
 
   await as("anon", async () => {
-    check("anon: tidak melihat apa pun", (await count("select * from items")) === 0 && (await count("select * from stock_positions")) === 0);
+    check("anon: tidak bisa membaca tabel", (await fails("select * from items")) !== null && (await fails("select * from stock_positions")) !== null);
     check("anon: tidak bisa memanggil RPC", (await fails(`select create_purchase_request(null, null, '[]')`)) !== null);
   });
   await as("liar", async () => {

@@ -39,6 +39,8 @@ frontend/                   aplikasi Next.js (Root Directory di Vercel)
 pnpm install
 pnpm dev                                  # http://localhost:3000
 pnpm --filter frontend test:db            # tes RLS + alur di Postgres lokal (PGlite)
+cd frontend && node --env-file=.env.local --import tsx e2e/stok-roles.ts http://localhost:3123
+                                          # tes 3 role di browser (app jalan + akun demo; menulis data uji)
 pnpm --filter frontend seed:users         # buat 3 akun demo, baca frontend/.env.local
 pnpm lint && pnpm typecheck && pnpm build
 ```

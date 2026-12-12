@@ -16,7 +16,11 @@ if (!url || !key) {
   process.exit(1);
 }
 const password = process.env.DEMO_PASSWORD ?? randomBytes(9).toString("base64url");
-const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+const admin = createClient(url, key, {
+  auth: { persistSession: false, autoRefreshToken: false },
+  // supabase-js default fetch fails on some local Node builds; the global one works.
+  global: { fetch: (...args) => fetch(...args) },
+});
 
 const accounts = [
   { role: "manajer", nama: "Manajer Demo" },
@@ -31,4 +35,6 @@ for (const a of accounts) {
   });
   console.log(error ? `  ${email}: ${error.message}` : `  ${email}: dibuat`);
 }
-console.log(`\nKata sandi semua akun: ${password}`);
+console.log(process.env.DEMO_PASSWORD
+  ? "\nKata sandi: nilai DEMO_PASSWORD (tidak dicetak)."
+  : `\nKata sandi acak untuk semua akun: ${password}`);

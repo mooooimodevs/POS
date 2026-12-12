@@ -14,8 +14,21 @@ export const metadata: Metadata = { title: "Detail permintaan" };
 
 const fmt = (n: number) => n.toLocaleString("id-ID", { maximumFractionDigits: 3 });
 
-export default async function PrPage({ params }: { params: Promise<{ id: string }> }) {
+const OK_MESSAGE: Record<string, string> = {
+  diproses: "Permintaan mulai diproses.",
+  dipesan: "Ditandai sudah dipesan ke supplier.",
+  dikirim: "Ditandai dikirim. Gudang bisa mencatat penerimaan saat barang tiba.",
+  dibatalkan: "Permintaan dibatalkan.",
+  diterima: "Barang diterima. Permintaan selesai, stok sudah bertambah.",
+  sebagian: "Penerimaan sebagian dicatat. Sisanya masih dalam pengiriman.",
+};
+
+export default async function PrPage({ params, searchParams }: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ ok?: string }>;
+}) {
   const { id } = await params;
+  const { ok } = await searchParams;
   const { supabase, profile, user } = await requireRole();
   const { data } = await supabase.from("purchase_requests").select(prSelect(profile.role)).eq("id", id).maybeSingle();
   if (!data) notFound();
@@ -40,6 +53,8 @@ export default async function PrPage({ params }: { params: Promise<{ id: string 
         lead={<>Dibuat {dateTime(pr.created_at)} oleh {pr.pembuat ?? "data contoh"} · terakhir diubah {dateTime(pr.updated_at)}</>}
         actions={<StatusBadge status={pr.status} />}
       />
+
+      {ok && OK_MESSAGE[ok] && <p role="status" className="ar-alert mb-4" data-tone="ok">{OK_MESSAGE[ok]}</p>}
 
       <dl className="ar-card mb-6 grid gap-x-8 gap-y-3 text-[15px] sm:grid-cols-2 lg:grid-cols-4">
         <div><dt className="ar-muted text-[13px]">Dibutuhkan</dt><dd>{date(pr.tgl_butuh)}</dd></div>

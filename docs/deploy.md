@@ -20,7 +20,9 @@ Cek dulu sebelum dipakai klien:
 ## 1. Buat project Supabase
 
 1. Daftar di supabase.com, lalu klik **New project**. Pilih region **Southeast Asia (Singapore)**.
-2. Buka **SQL Editor**, tempel seluruh isi `supabase/migrations/20261212000000_arus_stok.sql`, lalu klik **Run**.
+2. Buka **SQL Editor**. Jalankan semua file di `supabase/migrations/` satu per satu, urut nama file (tempel isinya, klik **Run**):
+   `20261212000000_arus_stok.sql`, `20261212010000_api_grants.sql`, `20261212020000_profile_sync.sql`.
+   Project Supabase baru tidak memberi izin tabel otomatis, jadi file `api_grants` wajib.
 3. Masih di SQL Editor, tempel isi `supabase/seed.sql` lalu **Run**. Langkah ini mengisi data contoh F&B: 15 bahan, 3 supplier, 3 permintaan, dan 5 menu. Lewati langkah ini kalau mau mulai kosong.
 4. Buka **Authentication → Sign In / Providers**, lalu matikan **Allow new users to sign up**. Akun hanya dibuat oleh manajer. Kalau opsi ini lupa dimatikan pun, akun yang mendaftar sendiri tetap tidak mendapat akses, karena role hanya bisa diisi lewat server.
 5. Buka **Project Settings → API Keys**, lalu catat tiga nilai ini:
