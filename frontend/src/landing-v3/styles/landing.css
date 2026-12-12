@@ -45,7 +45,8 @@
 }
 
 .landing-v3,
-.demo-app {
+.demo-app,
+.arus-app {
   /* Light theme. Names kept from the dark version so components need no
      edits: "void" is now the white page, "fg" is ink. Ratios checked with
      contrast-check.py against #ffffff and #f6f8fb. */
@@ -111,7 +112,7 @@
 }
 
 /* Every heading in the landing and Mode Demo uses the headline family. */
-:is(.landing-v3, .demo-app) :is(h1, h2, h3) {
+:is(.landing-v3, .demo-app, .arus-app) :is(h1, h2, h3) {
   font-family: var(--font-arus-display);
 }
 /* Hero H1 is the exception: Inter Tight. Unlayered so it beats the rule above. */
@@ -120,7 +121,7 @@
 }
 
 body:has(.landing-v3),
-body:has(.demo-app) {
+body:has(:is(.demo-app, .arus-app)) {
   background: #ffffff;
 }
 
@@ -185,7 +186,7 @@ body:has(.demo-app) {
 
 /* Focus: 2px accent ring, 5.36:1 on white. */
 .landing-v3 :focus-visible,
-.demo-app :focus-visible {
+:is(.demo-app, .arus-app) :focus-visible {
   outline: 2px solid var(--lv-accent);
   outline-offset: 2px;
   border-radius: 6px;
