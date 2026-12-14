@@ -323,4 +323,59 @@
       display: none;
     }
   }
+
+  /* App sidebar: the shell on every screen. Current page = filled row plus heavier label. */
+  .ar-side {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    flex-direction: column;
+    padding: 20px 16px;
+    border-right: 1px solid var(--lv-line);
+    background: var(--lv-void);
+  }
+  .ar-side-label {
+    padding: 0 10px 6px;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 560;
+    color: var(--lv-text-faint);
+  }
+  .ar-side-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 10px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--lv-text-muted);
+  }
+  .ar-side-link:hover {
+    background: var(--lv-void-2);
+    color: var(--lv-text);
+  }
+  .ar-side-link[aria-current="page"] {
+    background: var(--lv-primary-soft);
+    color: #1d3fa6;
+    font-weight: 600;
+  }
+  .ar-side-badge {
+    min-width: 22px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--lv-primary);
+    color: #fff;
+    font-size: 12px;
+    line-height: 20px;
+    font-weight: 600;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  a.ar-card-link:hover {
+    border-color: var(--lv-line-strong);
+    background: var(--lv-void-2);
+  }
 }

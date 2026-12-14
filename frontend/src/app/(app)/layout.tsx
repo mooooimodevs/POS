@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Logo } from "@/features/landing/components/Logo";
-import { NavLinks } from "@/components/app/NavLinks";
+import { Sidebar, type NavGroup } from "@/components/app/Sidebar";
 import { requireRole, HOME } from "@/lib/auth";
 import { ROLE_LABEL, type Role } from "@/lib/types";
 import { signOut } from "../masuk/actions";
@@ -11,54 +9,42 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: { template: "%s · Takar", default: "Takar" } };
 
-const LINKS: Record<Role, { href: string; label: string }[]> = {
-  manajer: [
-    { href: "/dasbor", label: "Dasbor" },
-    { href: "/stok", label: "Stok" },
-    { href: "/permintaan", label: "Permintaan" },
-    { href: "/resep", label: "Resep & HPP" },
-    { href: "/bahan", label: "Bahan" },
-    { href: "/supplier", label: "Supplier" },
-    { href: "/pengguna", label: "Pengguna" },
-  ],
-  purchasing: [
-    { href: "/dasbor", label: "Dasbor" },
-    { href: "/permintaan", label: "Permintaan" },
-    { href: "/stok", label: "Stok" },
-    { href: "/supplier", label: "Supplier" },
-  ],
-  gudang: [
-    { href: "/stok", label: "Stok" },
-    { href: "/permintaan", label: "Permintaan" },
-  ],
-};
+function groups(role: Role, pending: number): NavGroup[] {
+  const permintaan = { href: "/permintaan", label: "Permintaan", icon: "permintaan" as const, badge: pending };
+  if (role === "gudang") {
+    return [
+      { links: [{ href: "/dasbor", label: "Dasbor", icon: "dasbor" }] },
+      { label: "Gudang", links: [{ href: "/stok", label: "Stok", icon: "stok" }, permintaan] },
+    ];
+  }
+  if (role === "purchasing") {
+    return [
+      { links: [{ href: "/dasbor", label: "Dasbor", icon: "dasbor" }] },
+      { label: "Pembelian", links: [permintaan, { href: "/supplier", label: "Supplier", icon: "supplier" }] },
+      { label: "Gudang", links: [{ href: "/stok", label: "Stok", icon: "stok" }] },
+    ];
+  }
+  return [
+    { links: [{ href: "/dasbor", label: "Dasbor", icon: "dasbor" }] },
+    { label: "Operasional", links: [{ href: "/stok", label: "Stok", icon: "stok" }, permintaan] },
+    { label: "Biaya", links: [{ href: "/resep", label: "Resep & HPP", icon: "resep" }] },
+    { label: "Data", links: [{ href: "/bahan", label: "Bahan", icon: "bahan" }, { href: "/supplier", label: "Supplier", icon: "supplier" }, { href: "/pengguna", label: "Pengguna", icon: "pengguna" }] },
+  ];
+}
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const { profile } = await requireRole();
+  const { supabase, profile } = await requireRole();
+  // Badge on Permintaan: what this role should act on next.
+  const waiting = profile.role === "gudang" ? ["dikirim", "sebagian"] : ["diajukan", "diproses"];
+  const { count } = await supabase.from("purchase_requests").select("id", { count: "exact", head: true }).in("status", waiting);
+
   return (
-    <div className="arus-app min-h-dvh">
+    <div className="arus-app min-h-dvh lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
       <a href="#isi" className="sr-only-focusable lv-btn lv-btn-primary absolute top-2 left-2 z-50">Lewati ke isi</a>
-      <header className="border-b border-line bg-void">
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
-          <Link href={HOME[profile.role]} aria-label="Takar, ke halaman utama" className="flex min-h-11 items-center gap-2 text-fg">
-            <Logo size={22} />
-            <span className="text-[14px] font-semibold text-fg-muted">Stok</span>
-          </Link>
-          <div className="flex items-center gap-3">
-            <span className="text-[14px] leading-5">
-              <span className="font-medium">{profile.nama}</span>
-              <span className="ar-badge ml-2" data-tone="info">{ROLE_LABEL[profile.role]}</span>
-            </span>
-            <form action={signOut}>
-              <button type="submit" className="lv-btn lv-btn-ghost ar-btn-sm">Keluar</button>
-            </form>
-          </div>
-          <div className="w-full">
-            <NavLinks links={LINKS[profile.role]} />
-          </div>
-        </div>
-      </header>
-      <main id="isi" className="mx-auto max-w-[1200px] px-4 pt-8 pb-16 sm:px-6">{children}</main>
+      <Sidebar groups={groups(profile.role, count ?? 0)} home={HOME[profile.role]} nama={profile.nama} role={ROLE_LABEL[profile.role]} signOut={signOut} />
+      <main id="isi" className="min-w-0 bg-void-2/60 px-4 pt-6 pb-16 sm:px-6 lg:px-10 lg:pt-10">
+        <div className="mx-auto max-w-[1200px]">{children}</div>
+      </main>
     </div>
   );
 }

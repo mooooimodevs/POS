@@ -7,7 +7,7 @@ import type { Profile, Role } from "./types";
 export const HOME: Record<Role, string> = {
   manajer: "/dasbor",
   purchasing: "/dasbor",
-  gudang: "/stok",
+  gudang: "/dasbor",
 };
 
 /** Signed-in user + active profile, memoised per request. */
