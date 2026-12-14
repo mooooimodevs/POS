@@ -10,7 +10,7 @@ import { createClient } from "@supabase/supabase-js";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const domain = process.env.DEMO_EMAIL_DOMAIN ?? "arus-demo.test";
+const domain = process.env.DEMO_EMAIL_DOMAIN ?? "takar-demo.test";
 if (!url || !key) {
   console.error("Isi NEXT_PUBLIC_SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY.");
   process.exit(1);

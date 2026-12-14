@@ -12,7 +12,7 @@ import { chromium, type Browser, type Page } from "@playwright/test";
 
 const BASE = process.argv[2] ?? "http://localhost:3123";
 const PASSWORD = process.env.DEMO_PASSWORD;
-const DOMAIN = process.env.DEMO_EMAIL_DOMAIN ?? "arus-demo.test";
+const DOMAIN = process.env.DEMO_EMAIL_DOMAIN ?? "takar-demo.test";
 const CABAI = "10000000-0000-0000-0000-000000000008";
 if (!PASSWORD) throw new Error("DEMO_PASSWORD kosong");
 mkdirSync("qa", { recursive: true });
@@ -131,7 +131,7 @@ await m.page.waitForURL(/\/resep\/.+/);
 check("manajer: detail resep + HPP per porsi", (await m.page.getByText("HPP per porsi").count()) === 1);
 await m.page.screenshot({ path: "qa/stok-manajer-resep-detail.png", fullPage: true });
 await m.page.goto(`${BASE}/pengguna`);
-check("manajer: 3 akun tampil", (await m.page.getByText(/@arus-demo\.test/).count()) >= 3);
+check("manajer: 3 akun tampil", (await m.page.getByText(/@takar-demo\.test/).count()) >= 3);
 for (const path of ["/bahan", "/supplier", "/permintaan", "/stok"]) {
   const r = await m.page.goto(`${BASE}${path}`);
   check(`manajer: ${path} terbuka`, r?.status() === 200 && new URL(m.page.url()).pathname === path, `${r?.status()} ${m.page.url()}`);

@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "analyze": "ANALYZE=true next build --webpack",
     "test:db": "tsx scripts/test-db.ts",
+    "test:demo": "tsx scripts/test-demo-data.ts",
     "seed:users": "tsx --env-file-if-exists=.env.local scripts/seed-users.ts"
   },
   "dependencies": {

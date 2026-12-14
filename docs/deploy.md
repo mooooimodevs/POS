@@ -41,7 +41,7 @@ DEMO_PASSWORD='ganti-dengan-sandi-kuat' \
 pnpm --filter frontend seed:users
 ```
 
-Perintah ini membuat tiga akun: `manajer@arus-demo.test`, `gudang@arus-demo.test`, dan `purchasing@arus-demo.test`. Untuk domain email lain, isi `DEMO_EMAIL_DOMAIN`.
+Perintah ini membuat tiga akun: `manajer@takar-demo.test`, `gudang@takar-demo.test`, dan `purchasing@takar-demo.test`. Untuk domain email lain, isi `DEMO_EMAIL_DOMAIN`.
 
 Akun berikutnya dibuat oleh manajer dari halaman **Pengguna** di aplikasi.
 
