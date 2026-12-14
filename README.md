@@ -1,17 +1,18 @@
-# Arus
+# Takar
 
-Dua bagian dalam satu aplikasi Next.js:
+Satu aplikasi Next.js:
 
-- **Landing + Mode Demo** (`/`, `/demo`): halaman publik Arus dengan data contoh.
-- **Arus Stok** (`/masuk`, `/dasbor`, `/stok`, `/permintaan`, `/resep`, …): stok gudang, permintaan pembelian, dan resep/HPP F&B, dengan hak akses per role (manajer, gudang, purchasing). Kebutuhan lengkap di [`docs/prd.md`](docs/prd.md).
+- **Takar** (`/masuk`, `/dasbor`, `/stok`, `/permintaan`, `/resep`, …): stok gudang, permintaan pembelian, dan resep/HPP F&B, dengan hak akses per role (manajer, gudang, purchasing). Kebutuhan lengkap di [`docs/prd.md`](docs/prd.md).
+- **Landing** (`/`): halaman publik Takar, dengan tombol akun demo di `/masuk`.
+- **Mode Demo** (`/demo`): prototipe analisa kebocoran untung, data karangan. Tahap berikutnya; tidak ditautkan dari landing.
 
 ## Struktur
 
 ```
 docs/
-  prd.md                    kebutuhan produk Arus Stok
+  prd.md                    kebutuhan produk Takar
   deploy.md                 deploy gratis Supabase + Vercel
-  rencana-landing-v3.md     catatan landing
+  rencana-landing-v3.md     catatan landing lama (analisa kebocoran)
   audit/                    audit desain
 supabase/
   migrations/               skema, RLS, fungsi RPC (urut waktu, jangan edit yang sudah jalan)
@@ -23,14 +24,14 @@ frontend/                   aplikasi Next.js (Root Directory di Vercel)
       masuk/                login
       demo/  api/  …        landing, Mode Demo, endpoint publik
     features/
-      landing/              section, komponen, dan CSS landing
+      landing/              section landing, data contoh, CSS dan token warna bersama
       demo/                 data dan UI Mode Demo
-    components/app/         komponen bersama aplikasi (form, badge, header)
+    components/app/         komponen bersama aplikasi (form, badge, bar posisi stok)
     lib/                    auth, klien Supabase, query, HPP, format
     styles/app.css          gaya aplikasi (token warna dari features/landing)
     proxy.ts                refresh sesi, arahkan tamu ke /masuk
-  scripts/                  test-db, seed-users, QA landing
-  public/landing-v3/        aset landing (path URL dipertahankan)
+  scripts/                  test-db, seed-users, alat QA
+  e2e/stok-roles.ts         tes 3 role di browser
 ```
 
 ## Perintah

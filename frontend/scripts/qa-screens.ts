@@ -55,8 +55,7 @@ for (const w of widths) {
     return { scrollW: document.documentElement.scrollWidth, vw, bad: bad.slice(0, 8) };
   });
   const name = `qa/${PATH === "/" ? "home" : PATH.replace(/\//g, "_")}-${w}.png`;
-  // Viewport-by-viewport capture, stitched. A single fullPage shot resizes the
-  // viewport to the page height, which would unpin the scroll demo.
+  // Stitched per viewport: a fullPage shot resizes the viewport and unpins sticky elements.
   const vh = page.viewportSize()!.height;
   const total = await page.evaluate(() => document.documentElement.scrollHeight);
   const parts: { input: Buffer; top: number; left: number }[] = [];

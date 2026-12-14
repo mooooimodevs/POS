@@ -6,7 +6,7 @@ import { Hero } from "./sections/Hero";
 const ScrollDemo = dynamic(() => import("./sections/ScrollDemo").then((m) => m.ScrollDemo));
 const Features = dynamic(() => import("./sections/Features").then((m) => m.Features));
 import { Faq } from "./sections/Faq";
-import { FinalCta, Footer, HowItWorks, Impact, Pricing, Testimonials } from "./LazySections";
+import { FinalCta, Footer, HowItWorks, Impact } from "./LazySections";
 
 /*
   ScrollDemo and Features sit right under the hero and hydrate in their own
@@ -28,8 +28,6 @@ export function LandingV3() {
           </Suspense>
           <HowItWorks />
           <Impact />
-          <Testimonials />
-          <Pricing />
           <Faq />
           <FinalCta />
         </main>

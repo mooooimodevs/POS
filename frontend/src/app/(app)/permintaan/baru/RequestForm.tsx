@@ -69,7 +69,7 @@ export function RequestForm({ items, initial }: { items: ItemOption[]; initial: 
               <label className="ar-field">Satuan
                 {/* Never disabled: disabled fields drop out of FormData and shift the per-line arrays. */}
                 <select className="ar-input" name="satuan" value={l.satuan} onChange={(e) => update(l.key, { satuan: e.target.value })}>
-                  {!it && <option value="">—</option>}
+                  {!it && <option value="">–</option>}
                   {(it?.units ?? []).map((u) => <option key={u.satuan} value={u.satuan}>{u.satuan}</option>)}
                 </select>
               </label>

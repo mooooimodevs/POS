@@ -50,7 +50,7 @@ export default async function PrPage({ params, searchParams }: {
       <p className="mb-2 text-[14px]"><Link href="/permintaan" className="lv-link">← Permintaan</Link></p>
       <PageHeader
         title={pr.nomor}
-        lead={<>Dibuat {dateTime(pr.created_at)} oleh {pr.pembuat ?? "data contoh"} · terakhir diubah {dateTime(pr.updated_at)}</>}
+        lead={<>Dibuat {dateTime(pr.created_at)} oleh {pr.pembuat ?? "data awal"} · terakhir diubah {dateTime(pr.updated_at)}</>}
         actions={<StatusBadge status={pr.status} />}
       />
 
@@ -59,7 +59,7 @@ export default async function PrPage({ params, searchParams }: {
       <dl className="ar-card mb-6 grid gap-x-8 gap-y-3 text-[15px] sm:grid-cols-2 lg:grid-cols-4">
         <div><dt className="ar-muted text-[13px]">Dibutuhkan</dt><dd>{date(pr.tgl_butuh)}</dd></div>
         <div><dt className="ar-muted text-[13px]">ETA</dt><dd>{date(pr.eta)}</dd></div>
-        <div><dt className="ar-muted text-[13px]">Surat jalan</dt><dd>{pr.no_surat_jalan ?? "—"}</dd></div>
+        <div><dt className="ar-muted text-[13px]">Surat jalan</dt><dd>{pr.no_surat_jalan ?? "–"}</dd></div>
         {prices && <div><dt className="ar-muted text-[13px]">Supplier</dt><dd>{pr.supplier ?? "Belum dipilih"}</dd></div>}
         {pr.catatan && <div className="sm:col-span-2 lg:col-span-4"><dt className="ar-muted text-[13px]">Catatan</dt><dd>{pr.catatan}</dd></div>}
       </dl>
@@ -81,9 +81,9 @@ export default async function PrPage({ params, searchParams }: {
                   <td><Link href={`/stok/${l.item_id}`} className="font-medium underline decoration-line-strong underline-offset-4">{l.nama}</Link></td>
                   <td className="num">{fmt(l.qty)} {l.satuan}</td>
                   <td className="num">{qty(l.qty_diterima_dasar, l.satuan_dasar)}</td>
-                  <td className="num">{["selesai", "dibatalkan"].includes(pr.status) ? "—" : qty(sisa, l.satuan_dasar)}</td>
-                  {prices && <td className="num">{l.harga !== null ? `${rp(l.harga)}/${l.satuan}` : "—"}</td>}
-                  {prices && <td className="num">{l.harga !== null ? rp(l.harga * l.qty) : "—"}</td>}
+                  <td className="num">{["selesai", "dibatalkan"].includes(pr.status) ? "–" : qty(sisa, l.satuan_dasar)}</td>
+                  {prices && <td className="num">{l.harga !== null ? `${rp(l.harga)}/${l.satuan}` : "–"}</td>}
+                  {prices && <td className="num">{l.harga !== null ? rp(l.harga * l.qty) : "–"}</td>}
                 </tr>
               );
             })}

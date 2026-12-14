@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArusLogo } from "@/features/landing/components/ArusLogo";
+import { Logo } from "@/features/landing/components/Logo";
 import { NavLinks } from "@/components/app/NavLinks";
 import { requireRole, HOME } from "@/lib/auth";
 import { ROLE_LABEL, type Role } from "@/lib/types";
@@ -9,7 +9,7 @@ import { signOut } from "../masuk/actions";
 // Every page reads the session and per-role data: never prerender.
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: { template: "%s · Arus Stok", default: "Arus Stok" } };
+export const metadata: Metadata = { title: { template: "%s · Takar", default: "Takar" } };
 
 const LINKS: Record<Role, { href: string; label: string }[]> = {
   manajer: [
@@ -40,8 +40,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <a href="#isi" className="sr-only-focusable lv-btn lv-btn-primary absolute top-2 left-2 z-50">Lewati ke isi</a>
       <header className="border-b border-line bg-void">
         <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
-          <Link href={HOME[profile.role]} aria-label="Arus Stok, ke halaman utama" className="flex min-h-11 items-center gap-2 text-fg">
-            <ArusLogo size={22} />
+          <Link href={HOME[profile.role]} aria-label="Takar, ke halaman utama" className="flex min-h-11 items-center gap-2 text-fg">
+            <Logo size={22} />
             <span className="text-[14px] font-semibold text-fg-muted">Stok</span>
           </Link>
           <div className="flex items-center gap-3">

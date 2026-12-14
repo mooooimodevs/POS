@@ -43,7 +43,34 @@ export default async function PermintaanPage({ searchParams }: { searchParams: P
         ))}
       </nav>
 
-      <div className="ar-table-wrap">
+      <ul className="ar-list md:hidden">
+        {prs.length === 0 && <li className="ar-muted px-4 py-8 text-center">{canCreate ? "Belum ada permintaan di sini. Buat permintaan saat bahan mulai kurang." : "Belum ada permintaan di sini."}</li>}
+        {prs.map((pr) => {
+          const late = pr.tgl_butuh && OPEN.includes(pr.status) && pr.tgl_butuh < today;
+          return (
+            <li key={pr.id}>
+              <Link href={`/permintaan/${pr.id}`} className="ar-list-row">
+                <span className="flex items-start justify-between gap-3">
+                  <span className="font-medium">{pr.nomor}</span>
+                  <StatusBadge status={pr.status} />
+                </span>
+                <span>
+                  {pr.lines.slice(0, 2).map((l) => l.nama).join(", ")}
+                  {pr.lines.length > 2 && <span className="ar-muted"> +{pr.lines.length - 2} lagi</span>}
+                </span>
+                <span className="ar-kv">
+                  <span>Dibutuhkan <b>{date(pr.tgl_butuh)}</b></span>
+                  {pr.eta && <span>ETA <b>{date(pr.eta)}</b></span>}
+                  {prices && prTotal(pr) > 0 && <span><b>{rp(prTotal(pr))}</b></span>}
+                  {late && <span className="ar-badge" data-tone="warn">Terlambat</span>}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="ar-table-wrap hidden md:block">
         <table className="ar-table">
           <thead>
             <tr>
@@ -53,7 +80,7 @@ export default async function PermintaanPage({ searchParams }: { searchParams: P
             </tr>
           </thead>
           <tbody>
-            {prs.length === 0 && <tr><td colSpan={prices ? 8 : 6} className="ar-muted py-8 text-center">Belum ada permintaan di sini.</td></tr>}
+            {prs.length === 0 && <tr><td colSpan={prices ? 8 : 6} className="ar-muted py-8 text-center">{canCreate ? "Belum ada permintaan di sini. Buat permintaan saat bahan mulai kurang." : "Belum ada permintaan di sini."}</td></tr>}
             {prs.map((pr) => {
               const late = pr.tgl_butuh && OPEN.includes(pr.status) && pr.tgl_butuh < today;
               return (
@@ -64,11 +91,11 @@ export default async function PermintaanPage({ searchParams }: { searchParams: P
                     {pr.lines.slice(0, 2).map((l) => l.nama).join(", ")}
                     {pr.lines.length > 2 && <span className="ar-muted"> +{pr.lines.length - 2} lagi</span>}
                   </td>
-                  <td className="whitespace-nowrap">{date(pr.created_at)}<div className="ar-muted text-[13px]">{pr.pembuat ?? "Data contoh"}</div></td>
+                  <td className="whitespace-nowrap">{date(pr.created_at)}<div className="ar-muted text-[13px]">{pr.pembuat ?? "Data awal"}</div></td>
                   <td className="whitespace-nowrap">{date(pr.tgl_butuh)}{late && <div><span className="ar-badge mt-1" data-tone="warn">Terlambat</span></div>}</td>
                   <td className="whitespace-nowrap">{date(pr.eta)}</td>
                   {prices && <td>{pr.supplier ?? <span className="ar-muted">Belum dipilih</span>}</td>}
-                  {prices && <td className="num">{prTotal(pr) ? rp(prTotal(pr)) : "—"}</td>}
+                  {prices && <td className="num">{prTotal(pr) ? rp(prTotal(pr)) : "–"}</td>}
                 </tr>
               );
             })}

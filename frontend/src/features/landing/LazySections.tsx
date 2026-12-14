@@ -15,14 +15,10 @@ const lazyNear = <T,>(selector: string, load: () => Promise<T>) => dynamic(() =>
 
 const HowItWorksLazy = lazyNear("#cara-kerja", () => import("./sections/HowItWorks").then((m) => m.HowItWorks));
 const ImpactLazy = lazyNear("#dampak", () => import("./sections/Impact").then((m) => m.Impact));
-const TestimonialsLazy = lazyNear("#testimoni", () => import("./sections/Testimonials").then((m) => m.Testimonials));
-const PricingLazy = lazyNear("#harga", () => import("./sections/Pricing").then((m) => m.Pricing));
 const FinalCtaLazy = lazyNear("#mulai", () => import("./sections/FinalCta").then((m) => m.FinalCta));
 const FooterLazy = lazyNear("#kaki", () => import("./sections/Footer").then((m) => m.Footer));
 
 export const HowItWorks = () => <Suspense><HowItWorksLazy /></Suspense>;
 export const Impact = () => <Suspense><ImpactLazy /></Suspense>;
-export const Testimonials = () => <Suspense><TestimonialsLazy /></Suspense>;
-export const Pricing = () => <Suspense><PricingLazy /></Suspense>;
 export const FinalCta = () => <Suspense><FinalCtaLazy /></Suspense>;
 export const Footer = () => <Suspense><FooterLazy /></Suspense>;

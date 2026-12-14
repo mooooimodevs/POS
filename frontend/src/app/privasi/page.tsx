@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = { title: "Privasi · Arus" };
+export const metadata: Metadata = { title: "Privasi · Takar" };
 
 export default function PrivasiPage() {
   return (
@@ -9,13 +9,13 @@ export default function PrivasiPage() {
       <main className="mx-auto max-w-[680px]">
         <Link href="/" className="lv-link text-[15px]">Kembali ke beranda</Link>
         <h1 className="lv-h2 mt-6 text-fg">Privasi</h1>
-        <p className="lv-label mt-2 text-fg-muted">Berlaku untuk prototipe GTNIC 2026, 18 November 2026</p>
+        <p className="lv-label mt-2 text-fg-muted">Diperbarui 14 Desember 2026</p>
         <div className="mt-8 flex flex-col gap-5 text-[16px] leading-[26px] text-fg-muted">
-          <p>Arus versi ini adalah prototipe lomba. Belum ada akun, unggahan data, atau pembayaran.</p>
-          <p><span className="text-fg">Mode Demo</span> memakai data karangan untuk satu warung contoh. Tidak ada data milikmu di sana.</p>
-          <p><span className="text-fg">Kalkulator estimasi</span> mengirim angka yang kamu isi ke server hanya untuk dihitung, lalu hasilnya dikirim balik. Angka itu tidak disimpan.</p>
-          <p><span className="text-fg">Video demo lengkap</span> di YouTube baru dimuat setelah kamu menekan putar, lewat youtube-nocookie.com.</p>
-          <p>Landing menyimpan satu setelan di browsermu: apakah gerak latar sedang dijeda. Tidak ada cookie pelacak atau analitik.</p>
+          <p><span className="text-fg">Akun.</span> Manajer membuat akun untuk staf. Yang disimpan: email, nama, peran, dan kata sandi dalam bentuk hash. Tidak ada pendaftaran mandiri.</p>
+          <p><span className="text-fg">Data usaha.</span> Daftar bahan, stok, permintaan pembelian, supplier, harga beli, dan resep disimpan di database Supabase (server Tokyo). Setiap perubahan dicatat bersama akun yang melakukannya.</p>
+          <p><span className="text-fg">Siapa yang bisa melihat.</span> Hanya akun yang dibuat manajer. Harga dan resep dibatasi per peran di database, tidak hanya di tampilan.</p>
+          <p><span className="text-fg">Akun demo.</span> Akun demo dipakai bersama oleh siapa saja yang mencoba. Jangan memasukkan data usaha sungguhan ke akun demo.</p>
+          <p><span className="text-fg">Cookie.</span> Satu cookie sesi untuk menjaga kamu tetap masuk. Tidak ada cookie pelacak atau analitik.</p>
         </div>
       </main>
     </div>

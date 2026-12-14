@@ -81,3 +81,13 @@ pnpm --filter frontend test:db                  # tes RLS dan alur di Postgres l
 ## Mengubah skema
 
 Untuk perubahan database, tambahkan file migrasi baru di `supabase/migrations/`. Jangan mengedit file migrasi lama yang sudah dijalankan. Setiap ada perubahan, jalankan `test:db`.
+
+## Akun demo di halaman Masuk
+
+Tombol "Coba dengan akun demo" muncul di `/masuk` kalau dua variabel ini diisi di Vercel (Settings, Environment Variables):
+
+- `DEMO_LOGIN` = `1`
+- `DEMO_PASSWORD` = kata sandi yang sama dengan yang dipakai `seed:users`
+
+Kata sandi tidak pernah dikirim ke browser. Akun demo tidak bisa membuat atau mengubah pengguna.
+Jalankan juga `supabase/migrations/20261214000000_demo_names.sql` di SQL Editor supaya nama supplier di data demo rapi.

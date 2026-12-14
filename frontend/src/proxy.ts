@@ -13,6 +13,7 @@ export async function proxy(request: NextRequest) {
 
   let response = NextResponse.next({ request });
   const supabase = createServerClient(env.url, env.key, {
+    global: { fetch: (...args) => fetch(...args) },
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll(toSet, headers) {

@@ -14,7 +14,7 @@ export function qty(n: number, unit: string): string {
 }
 
 export function date(d: string | null | undefined): string {
-  if (!d) return "—";
+  if (!d) return "–";
   return new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
 }
 

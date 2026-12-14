@@ -1,8 +1,7 @@
 /*
   Measures JavaScript the landing actually downloads, gzip-compressed, split
   into React (react + react-dom + scheduler), Next.js runtime, and the rest.
-  Two snapshots: at load, and after scrolling the page so lazily hydrated
-  sections fetch their chunks.
+  Two snapshots: at load, and after scrolling so lazily loaded chunks are fetched.
   Usage: node scripts/measure-js.ts [baseUrl]
 */
 import { chromium } from "@playwright/test";

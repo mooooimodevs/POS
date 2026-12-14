@@ -444,7 +444,7 @@ body:has(:is(.demo-app, .arus-app)) {
 }
 
 
-/* Hero data flow (DataFlow.tsx). One 8s cycle: lights run 0-22%, the Arus
+/* Hero data flow (DataFlow.tsx). One 8s cycle: lights run 0-22%, the Takar
    tile is lit 24-92%, the reply bubble pops at 28%, typing dots until 40%,
    message after. Without animation (reduced motion, paused) every element
    rests in its final state: tile lit, reply shown. */
@@ -713,3 +713,47 @@ body:has(:is(.demo-app, .arus-app)) {
   }
 }
 
+
+/* Scroll reveal: content rises 18px and fades in once. Hidden state only applies
+   when motion is allowed, so no-JS, reduced motion and paused pages show everything. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion="running"] .lv-reveal:not([data-in]) {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  .lv-reveal {
+    transition:
+      opacity 600ms ease,
+      transform 700ms cubic-bezier(0.2, 0.7, 0.1, 1);
+  }
+
+  /* Hero status cards: slide in after the headline, then drift a few pixels. */
+  .lv-float {
+    animation:
+      lv-float-in 700ms cubic-bezier(0.2, 0.7, 0.1, 1) var(--d, 0s) both,
+      lv-drift 7s ease-in-out calc(var(--d, 0s) + 0.7s) infinite;
+  }
+  [data-motion="paused"] .lv-float {
+    animation: none;
+  }
+}
+
+@keyframes lv-float-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes lv-drift {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}

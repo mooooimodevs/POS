@@ -36,9 +36,9 @@ export default async function ResepPage() {
                     {c && c.missing.length > 0 && <span className="ar-badge ml-2" data-tone="warn">Ada bahan tanpa harga</span>}
                   </td>
                   <td className="num">{rp(hpp)}</td>
-                  <td className="num">{m.harga_jual ? rp(m.harga_jual) : "—"}</td>
-                  <td className="num">{m.harga_jual ? rp(m.harga_jual - hpp) : "—"}</td>
-                  <td className="num">{fc === null ? "—" : <span className={fc > 0.4 ? "font-semibold text-loss" : ""}>{pct(fc, 1)}</span>}</td>
+                  <td className="num">{m.harga_jual ? rp(m.harga_jual) : "–"}</td>
+                  <td className="num">{m.harga_jual ? rp(m.harga_jual - hpp) : "–"}</td>
+                  <td className="num">{fc === null ? "–" : <span className={fc > 0.4 ? "font-semibold text-loss" : ""}>{pct(fc, 1)}</span>}</td>
                 </tr>
               );
             })}

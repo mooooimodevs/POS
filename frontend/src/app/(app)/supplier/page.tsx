@@ -19,7 +19,7 @@ export default async function SupplierPage() {
             <thead><tr><th>Nama</th><th>Kontak</th></tr></thead>
             <tbody>
               {rows.length === 0 && <tr><td colSpan={2} className="ar-muted py-6 text-center">Belum ada supplier.</td></tr>}
-              {rows.map((s) => <tr key={s.id}><td className="font-medium">{s.nama}</td><td>{s.kontak ?? "—"}</td></tr>)}
+              {rows.map((s) => <tr key={s.id}><td className="font-medium">{s.nama}</td><td>{s.kontak ?? "–"}</td></tr>)}
             </tbody>
           </table>
         </div>

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { WasteBoard } from "@/features/demo/ui/WasteBoard";
 import { PageHead } from "@/features/demo/PageHead";
 
-export const metadata: Metadata = { title: "Papan Basi · Mode Demo Arus" };
+export const metadata: Metadata = { title: "Papan Basi · Mode Demo Takar" };
 
 export default function Page() {
   return (

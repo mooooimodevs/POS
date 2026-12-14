@@ -1,30 +1,17 @@
 import type { CSSProperties, ReactNode } from "react";
-import { LEAKS } from "@/features/demo/data";
-import { rpShort } from "@/features/demo/format";
-import { ArusMark } from "./ArusLogo";
+import { LogoMark } from "./Logo";
 
 /*
-  Hero diagram: the data an owner already has flows into Arus, and Arus
-  answers with the biggest leak, shown as a chat reply.
-
-  The floor is a plane tilted in 3D. Sources are raised icon tiles stuck to
-  the floor; lines run straight with small corner radii into the Arus tile.
-  Every 8 seconds a light runs along each line, the Arus tile lights up, and
-  a reply bubble pops up above it: typing dots first, then the message. Once
-  the message is in, the line from the source behind that leak turns orange
-  (drawn from Arus back to the source) and the source tile is marked, so the
-  reader sees where the threat comes from.
-
-  CSS only. Under prefers-reduced-motion and the page-level pause
-  ([data-motion="paused"]) the diagram stays in its finished state: Arus lit,
-  reply visible, threat line orange.
+  Hero diagram: every team writes to the same stock record in Takar, and Takar
+  answers with what needs action, shown as a chat reply. The line from the
+  source behind the alert turns orange.
+  CSS only; under reduced motion or the page pause it rests in its final state.
 */
-
 type Pt = [number, number];
 type Source = { id: string; name: string; icon: ReactNode; at: Pt; route: Pt[] };
 type Layout = { w: number; h: number; tilt: number; tile: number; hub: Pt; bubble: Pt; bubbleW: number; sources: Source[]; joints: Pt[] };
 
-/* ---------- Icons: 24px grid, square caps, mitred joins ---------- */
+// Icons: 24px grid, square caps, mitred joins.
 
 const I = ({ children }: { children: ReactNode }) => (
   <svg viewBox="0 0 24 24" className="h-[52%] w-[52%]" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="square" strokeLinejoin="miter" aria-hidden="true">
@@ -33,46 +20,45 @@ const I = ({ children }: { children: ReactNode }) => (
 );
 
 const ICONS = {
-  kasir: (
+  gudang: (
     <I>
-      <path d="M5 3h14v18l-2.3-1.6L14.3 21 12 19.4 9.7 21l-2.4-1.6L5 21z" />
-      <path d="M8.5 8h7M8.5 11.5h7M8.5 15h4" />
+      <path d="M3 9.5 12 4l9 5.5V20H3z" />
+      <path d="M7 20v-7h10v7M7 16.5h10" />
     </I>
   ),
-  excel: (
+  purchasing: (
     <I>
-      <rect x="3.5" y="4" width="17" height="16" />
-      <path d="M3.5 9h17M3.5 14.5h17M9.5 4v16" />
+      <path d="M6 4h12v17H6z" />
+      <path d="M9 3h6v3H9zM9 10.5h6M9 14h6M9 17.5h3.5" />
     </I>
   ),
-  qris: (
+  supplier: (
     <I>
-      <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z" />
-      <path d="M14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5zM14 19h1.5M19 14v1.5" />
+      <path d="M2.5 6h11v10h-11zM13.5 9.5h4.5l3 3.5V16h-7.5" />
+      <circle cx="6.5" cy="17.5" r="2" />
+      <circle cx="17" cy="17.5" r="2" />
     </I>
   ),
-  antar: (
+  dapur: (
     <I>
-      <circle cx="6" cy="17" r="2.6" />
-      <circle cx="18" cy="17" r="2.6" />
-      <path d="M8.6 17h6.8l-2-6.5H9.5M13.4 10.5 15 7h2.5M18 14.4 16.6 10" />
-      <path d="M3 8h5" />
+      <path d="M4 10h16v3a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6z" />
+      <path d="M2 10h20M9 6.5V4M12 6.5V3.5M15 6.5V4" />
     </I>
   ),
-  nota: (
+  manajer: (
     <I>
-      <path d="M3.5 7.5h4l1.5-2.5h6l1.5 2.5h4V19h-17z" />
-      <circle cx="12" cy="13" r="3.4" />
+      <path d="M4 4v16h16" />
+      <path d="M8 16v-4M12 16V8M16 16v-6" />
     </I>
   ),
 };
 
-/* ---------- Layouts ---------- */
+
 
 const DESKTOP: Layout = {
   w: 1200,
   h: 480,
-  tilt: 46,
+  tilt: 0,
   tile: 68,
   hub: [600, 270],
   bubble: [600, 214],
@@ -82,11 +68,11 @@ const DESKTOP: Layout = {
     [770, 270],
   ],
   sources: [
-    { id: "kasir", name: "export CSV kasir", icon: ICONS.kasir, at: [160, 120], route: [[160, 120], [430, 120], [430, 270], [600, 270]] },
-    { id: "excel", name: "Excel", icon: ICONS.excel, at: [160, 420], route: [[160, 420], [430, 420], [430, 270], [600, 270]] },
-    { id: "nota", name: "foto nota (menyusul)", icon: ICONS.nota, at: [600, 440], route: [[600, 440], [600, 270]] },
-    { id: "qris", name: "mutasi QRIS", icon: ICONS.qris, at: [1040, 120], route: [[1040, 120], [770, 120], [770, 270], [600, 270]] },
-    { id: "antar", name: "laporan aplikasi pesan-antar", icon: ICONS.antar, at: [1040, 420], route: [[1040, 420], [770, 420], [770, 270], [600, 270]] },
+    { id: "gudang", name: "gudang", icon: ICONS.gudang, at: [160, 120], route: [[160, 120], [430, 120], [430, 270], [600, 270]] },
+    { id: "dapur", name: "dapur dan resep", icon: ICONS.dapur, at: [160, 420], route: [[160, 420], [430, 420], [430, 270], [600, 270]] },
+    { id: "manajer", name: "manajer", icon: ICONS.manajer, at: [600, 440], route: [[600, 440], [600, 270]] },
+    { id: "purchasing", name: "purchasing", icon: ICONS.purchasing, at: [1040, 120], route: [[1040, 120], [770, 120], [770, 270], [600, 270]] },
+    { id: "supplier", name: "supplier", icon: ICONS.supplier, at: [1040, 420], route: [[1040, 420], [770, 420], [770, 270], [600, 270]] },
   ],
 };
 
@@ -94,13 +80,13 @@ const xs = [44, 112, 180, 248, 316];
 const PHONE: Layout = {
   w: 360,
   h: 400,
-  tilt: 38,
+  tilt: 0,
   tile: 46,
   hub: [180, 170],
   bubble: [180, 132],
   bubbleW: 270,
   joints: [[180, 270]],
-  sources: (["kasir", "excel", "nota", "qris", "antar"] as const).map((id, i) => ({
+  sources: (["gudang", "dapur", "manajer", "purchasing", "supplier"] as const).map((id, i) => ({
     id,
     name: id,
     icon: ICONS[id],
@@ -132,17 +118,14 @@ function route(points: Pt[], r = 10) {
   return d;
 }
 
-const SOURCE_NAME: Record<string, string> = { kasir: "data kasir", excel: "catatan Excel", nota: "foto nota", qris: "mutasi QRIS", antar: "laporan pesan-antar" };
+const SOURCE_NAME: Record<string, string> = { gudang: "stok gudang", dapur: "dapur dan resep", manajer: "manajer", purchasing: "purchasing", supplier: "supplier" };
 
 const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 
-const top = LEAKS[0]!;
-/** Which data source exposes each leak in the Mode Demo dataset. */
-const LEAK_SOURCE: Record<string, string> = { kas: "kasir", komisi: "antar", promo: "kasir", porsi: "kasir", basi: "excel" };
-const THREAT = LEAK_SOURCE[top.id] ?? "kasir";
+const THREAT = "gudang";
 const REPLY = {
-  lead: `Bocor terbesar bulan ini: ${top.title.toLowerCase()}, ${rpShort(top.amount)} sebulan.`,
-  action: `Saran: ${top.action}`,
+  lead: "Cabai merah keriting tinggal 900 gram, di bawah minimum 3 kg.",
+  action: "Gudang sudah mengajukan 3 kg; purchasing memesan ke supplier hari ini.",
 };
 
 function Bubble({ l }: { l: Layout }) {
@@ -151,9 +134,8 @@ function Bubble({ l }: { l: Layout }) {
     <div className="lv-flow-bubble absolute" style={style}>
       <div className="rounded-[10px] bg-void p-3 text-left shadow-[inset_0_0_0_1px_var(--color-line-strong),0_12px_28px_-12px_rgba(11,18,32,0.28)] sm:p-4">
         <div className="flex items-center gap-2">
-          <ArusMark size={20} />
-          <span className="text-[13px] leading-4 font-semibold text-fg">Arus</span>
-          <span className="lv-label ml-auto rounded-[4px] bg-void-3 px-1.5 text-[11px] text-fg-muted">Data contoh</span>
+          <LogoMark size={20} />
+          <span className="text-[13px] leading-4 font-semibold text-fg">Takar</span>
         </div>
         <div className="relative mt-2">
           <span className="lv-flow-typing absolute top-1 left-0 flex gap-1">
@@ -172,7 +154,7 @@ function Bubble({ l }: { l: Layout }) {
           </div>
         </div>
       </div>
-      {/* Tail pointing down at the Arus tile. */}
+      {/* Tail pointing down at the Takar tile. */}
       <span aria-hidden="true" className="mx-auto block h-3 w-px bg-[color:var(--color-line-strong)]" />
     </div>
   );
@@ -215,7 +197,7 @@ function Plane({ l, className }: { l: Layout; className: string }) {
         ))}
 
         <span className="lv-flow-tile lv-flow-hub absolute grid place-items-center rounded-[8px]" style={{ ...at(l.hub), width: l.tile * 1.25, height: l.tile * 1.25 }}>
-          <ArusMark size={Math.round(l.tile * 0.75)} />
+          <LogoMark size={Math.round(l.tile * 0.75)} />
         </span>
 
         <Bubble l={l} />
@@ -224,15 +206,33 @@ function Plane({ l, className }: { l: Layout; className: string }) {
   );
 }
 
+/** Status card floating beside the diagram: slides in once, then drifts slowly. Desktop only. */
+function FloatCard({ label, value, progress, delay, className }: { label: string; value: string; progress?: number; delay: number; className: string }) {
+  return (
+    <div className={`lv-float absolute z-10 hidden w-[230px] rounded-[12px] bg-void/95 px-4 py-3 shadow-[inset_0_0_0_1px_var(--color-line-strong),0_14px_32px_-16px_rgba(11,18,32,0.3)] lg:block ${className}`} style={{ "--d": `${delay}s` } as CSSProperties}>
+      <p className="lv-label text-fg-muted">{label}</p>
+      <p className="mt-0.5 text-[14px] leading-5 font-semibold text-fg">{value}</p>
+      {progress !== undefined ? (
+        <span className="mt-2 block h-1 overflow-hidden rounded-full bg-void-3">
+          <span className="block h-full rounded-full bg-primary" style={{ width: `${progress * 100}%` }} />
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
 export function DataFlow({ className = "" }: { className?: string }) {
   return (
     <div className={`mx-auto max-w-[1240px] px-4 sm:px-6 ${className}`}>
       <p className="sr-only">
-        Diagram: data dari {DESKTOP.sources.map((s) => s.name).join(", ")} mengalir ke Arus. Arus lalu membalas seperti pesan chat: {REPLY.lead} {REPLY.action} Jalur dari {SOURCE_NAME[THREAT]} ditandai oranye sebagai sumber masalahnya.
+        Diagram: {DESKTOP.sources.map((s) => s.name).join(", ")} mencatat ke Takar. Takar lalu memberi tahu seperti pesan chat: {REPLY.lead} {REPLY.action} Jalur dari {SOURCE_NAME[THREAT]} ditandai oranye sebagai asal peringatannya.
       </p>
-      <div aria-hidden="true">
-        <Plane l={DESKTOP} className="hidden md:-mt-[9%] md:block" />
-        <Plane l={PHONE} className="mx-auto -mt-[2%] max-w-[400px] md:hidden" />
+      <div aria-hidden="true" className="relative mx-auto max-w-[980px]">
+        <Plane l={DESKTOP} className="hidden md:block" />
+        <FloatCard className="top-[47%] -left-[9%]" delay={0.5} label="PR-00008 · Gudang" value="Cabai 3 kg diajukan" />
+        <FloatCard className="top-[47%] -right-[9%]" delay={0.9} label="Purchasing" value="Pesanan ke supplier dikirim" />
+        <FloatCard className="right-[17%] -bottom-[5%]" delay={1.3} label="Penerimaan" value="Beras 30 dari 50 kg" progress={0.6} />
+        <Plane l={PHONE} className="mx-auto max-w-[400px] md:hidden" />
       </div>
     </div>
   );

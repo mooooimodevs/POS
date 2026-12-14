@@ -37,13 +37,15 @@ export async function getCosts(supabase: SupabaseClient, role: Role) {
   return map;
 }
 
-export const projected = (p: StockPosition) => p.di_gudang + p.dalam_proses + p.dalam_pengiriman;
+type Levels = Pick<StockPosition, "di_gudang" | "dalam_proses" | "dalam_pengiriman" | "stok_minimum">;
+
+export const projected = (p: Levels) => p.di_gudang + p.dalam_proses + p.dalam_pengiriman;
 
 /** Suggested order in base units to bring projected stock back to the minimum. */
-export const suggestion = (p: StockPosition) => Math.max(p.stok_minimum - projected(p), 0);
+export const suggestion = (p: Levels) => Math.max(p.stok_minimum - projected(p), 0);
 
 export type StockFlag = "perlu" | "menunggu" | "aman";
-export function stockFlag(p: StockPosition): StockFlag {
+export function stockFlag(p: Levels): StockFlag {
   if (projected(p) < p.stok_minimum) return "perlu";
   if (p.di_gudang < p.stok_minimum) return "menunggu";
   return "aman";

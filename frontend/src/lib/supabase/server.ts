@@ -9,6 +9,8 @@ export async function createClient() {
   const env = supabaseEnv();
   if (!env) throw new Error("NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_ANON_KEY belum diisi.");
   return createServerClient(env.url, env.key, {
+    // supabase-js default fetch fails on some Node builds; the global one works.
+    global: { fetch: (...args) => fetch(...args) },
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll(toSet) {

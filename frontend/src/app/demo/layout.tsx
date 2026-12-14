@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArusLogo } from "@/features/landing/components/ArusLogo";
+import { Logo } from "@/features/landing/components/Logo";
 import { DemoTabs } from "@/features/demo/DemoTabs";
 import { DEMO_OUTLET } from "@/features/demo/data";
 
 export const metadata: Metadata = {
-  title: "Mode Demo Arus",
-  description: "Coba dashboard Arus dengan data contoh satu warung.",
+  title: "Mode Demo Takar",
+  description: "Coba dashboard Takar dengan data contoh satu warung.",
 };
 
 export default function DemoLayout({ children }: { children: React.ReactNode }) {
@@ -16,7 +16,7 @@ export default function DemoLayout({ children }: { children: React.ReactNode }) 
       <header className="border-b border-line">
         <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-4">
-            <Link href="/" aria-label="Arus, ke beranda" className="flex min-h-11 items-center text-fg"><ArusLogo size={24} /></Link>
+            <Link href="/" aria-label="Takar, ke beranda" className="flex min-h-11 items-center text-fg"><Logo size={24} /></Link>
             <span className="lv-label text-fg-muted">{DEMO_OUTLET.name} · {DEMO_OUTLET.period}</span>
           </div>
           <p className="lv-label rounded-[8px] bg-void-3 px-2.5 py-1 text-fg-muted">Mode Demo, semua angka data contoh</p>

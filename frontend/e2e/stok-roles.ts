@@ -62,7 +62,7 @@ async function statusOk(page: Page, text: string | RegExp) {
 
 const browser = await chromium.launch();
 
-/* ---------- Gudang: no prices, no recipes, creates a request ---------- */
+// Gudang: no prices, no recipes, creates a request
 const g = await session(browser, "gudang");
 check("gudang: login mendarat di /stok", new URL(g.page.url()).pathname === "/stok", g.page.url());
 check("gudang: kolom harga tidak ada di /stok", (await g.page.getByRole("columnheader", { name: /Harga/ }).count()) === 0);
@@ -86,7 +86,7 @@ const prUrl = g.page.url();
 check("gudang: permintaan dibuat", /\/permintaan\/[0-9a-f-]{36}$/.test(prUrl), prUrl);
 check("gudang: tidak ada 'Rp' di detail permintaan", !(await g.page.content()).includes("Rp"));
 
-/* ---------- Purchasing: prices yes, recipes no, processes the order ---------- */
+// Purchasing: prices yes, recipes no, processes the order
 const p = await session(browser, "purchasing");
 check("purchasing: login mendarat di /dasbor", new URL(p.page.url()).pathname === "/dasbor", p.page.url());
 await p.page.screenshot({ path: "qa/stok-purchasing-dasbor.png", fullPage: true });
@@ -112,7 +112,7 @@ await p.page.reload();
 check("purchasing: subtotal Rp120.000 tampil", (await p.page.content()).includes("Rp120.000"));
 await p.page.screenshot({ path: "qa/stok-purchasing-pr.png", fullPage: true });
 
-/* ---------- Gudang: receive ---------- */
+// Gudang: receive
 await g.page.goto(prUrl);
 await g.page.getByRole("button", { name: "Simpan penerimaan" }).click();
 check("gudang: terima barang", (await statusOk(g.page, /Permintaan selesai/)) === "ok");
@@ -120,7 +120,7 @@ const after = await onHand(g.page);
 check("gudang: stok cabai bertambah 2 kg", Math.abs(after - before - 2000) < 1, `${before} -> ${after}`);
 await g.page.screenshot({ path: "qa/stok-gudang-detail.png", fullPage: true });
 
-/* ---------- Manajer: everything ---------- */
+// Manajer: everything
 const m = await session(browser, "manajer");
 check("manajer: login mendarat di /dasbor", new URL(m.page.url()).pathname === "/dasbor", m.page.url());
 await m.page.goto(`${BASE}/resep`);
@@ -137,7 +137,7 @@ for (const path of ["/bahan", "/supplier", "/permintaan", "/stok"]) {
   check(`manajer: ${path} terbuka`, r?.status() === 200 && new URL(m.page.url()).pathname === path, `${r?.status()} ${m.page.url()}`);
 }
 
-/* ---------- Mobile width for gudang ---------- */
+// Mobile width for gudang
 await g.page.setViewportSize({ width: 390, height: 844 });
 await g.page.goto(`${BASE}/stok`);
 const overflow = await g.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

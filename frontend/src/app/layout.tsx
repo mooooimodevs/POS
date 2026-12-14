@@ -3,14 +3,14 @@ import { interTight, jakarta, outfit } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Arus: lihat ke mana untung usahamu bocor",
+  title: "Takar: stok gudang, pembelian, dan HPP untuk usaha F&B",
   description:
-    "Dashboard untuk usaha kuliner yang menunjukkan berapa rupiah untung yang bocor, dari mana asalnya, dan apa yang perlu ditambal.",
+    "Gudang mengajukan bahan yang kurang, purchasing memesan ke supplier, manajer melihat harga sampai HPP per menu. Satu catatan stok untuk semua.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#070B14",
-  colorScheme: "dark",
+  themeColor: "#ffffff",
+  colorScheme: "light",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

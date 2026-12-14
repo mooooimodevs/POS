@@ -1,4 +1,4 @@
--- Data contoh F&B untuk demo. Semua nama, harga, dan jumlah KARANGAN.
+-- Data awal F&B untuk akun demo. Nama, harga, dan jumlah dibuat untuk demo.
 -- Jalankan sekali setelah migrasi. Akun pengguna dibuat terpisah (frontend/scripts/seed-users.ts).
 
 insert into public.items (id, sku, nama, kategori, satuan_dasar, stok_minimum) values
@@ -74,11 +74,11 @@ insert into public.stock_movements (item_id, qty, tipe, catatan) values
   ('10000000-0000-0000-0000-000000000015', 350, 'saldo_awal', 'Saldo awal');
 
 insert into public.suppliers (id, nama, kontak) values
-  ('20000000-0000-0000-0000-000000000001', 'Pemasok ayam (contoh)', '0800-0000-0001'),
-  ('20000000-0000-0000-0000-000000000002', 'Toko sembako (contoh)', '0800-0000-0002'),
-  ('20000000-0000-0000-0000-000000000003', 'Pasar sayur dan bumbu (contoh)', '0800-0000-0003');
+  ('20000000-0000-0000-0000-000000000001', 'Pemasok unggas', '0800-0000-0001'),
+  ('20000000-0000-0000-0000-000000000002', 'Toko sembako', '0800-0000-0002'),
+  ('20000000-0000-0000-0000-000000000003', 'Kios bumbu Pasar Induk', '0800-0000-0003');
 
--- Permintaan contoh di tiga status
+-- Permintaan awal di tiga status
 insert into public.purchase_requests (id, status, tgl_butuh, catatan, supplier_id, eta, no_surat_jalan) values
   ('30000000-0000-0000-0000-000000000001', 'dipesan', current_date + 2, 'Stok ayam untuk akhir pekan', '20000000-0000-0000-0000-000000000001', null, null),
   ('30000000-0000-0000-0000-000000000002', 'dikirim', current_date + 1, null, '20000000-0000-0000-0000-000000000002', current_date + 1, 'SJ-0412'),

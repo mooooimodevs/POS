@@ -35,14 +35,14 @@ export default async function BahanPage() {
           <tbody>
             {items.map((i) => (
               <tr key={i.item_id}>
-                <td><Link href={`/stok/${i.item_id}`} className="lv-link font-medium">{i.nama}</Link><div className="ar-muted text-[13px]">{i.sku ?? "—"}</div></td>
+                <td><Link href={`/stok/${i.item_id}`} className="lv-link font-medium">{i.nama}</Link><div className="ar-muted text-[13px]">{i.sku ?? "–"}</div></td>
                 <td>{CATEGORY_LABEL[i.kategori]}</td>
                 <td>{i.satuan_dasar}</td>
                 <td className="ar-muted text-[13px]">
-                  {convs.filter((c) => c.item_id === i.item_id).map((c) => `1 ${c.satuan} = ${num(c.faktor).toLocaleString("id-ID")} ${i.satuan_dasar}`).join(" · ") || "—"}
+                  {convs.filter((c) => c.item_id === i.item_id).map((c) => `1 ${c.satuan} = ${num(c.faktor).toLocaleString("id-ID")} ${i.satuan_dasar}`).join(" · ") || "–"}
                 </td>
                 <td className="num">{qty(i.stok_minimum, i.satuan_dasar)}</td>
-                <td className="num">{costs.has(i.item_id) ? `Rp${costs.get(i.item_id)!.harga_rata.toLocaleString("id-ID", { maximumFractionDigits: 2 })}/${i.satuan_dasar}` : "—"}</td>
+                <td className="num">{costs.has(i.item_id) ? `Rp${costs.get(i.item_id)!.harga_rata.toLocaleString("id-ID", { maximumFractionDigits: 2 })}/${i.satuan_dasar}` : "–"}</td>
                 <td>{i.aktif ? <span className="ar-badge" data-tone="ok">Aktif</span> : <span className="ar-badge" data-tone="mute">Nonaktif</span>}</td>
               </tr>
             ))}

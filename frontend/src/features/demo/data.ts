@@ -1,6 +1,6 @@
 /*
   Mode Demo dataset: "Warung contoh", satu outlet, data Oktober 2026.
-  Semua angka di sini KARANGAN untuk simulasi dan selalu tampil dengan label
+  Semua angka di sini karangan untuk simulasi dan selalu tampil dengan label
   "data contoh" / "simulasi data demo". Angka turunan (total bocor, potensi
   terselamatkan) dihitung dari tabel di bawah, bukan diketik ulang.
 */
@@ -11,7 +11,7 @@ export const DEMO_OUTLET = {
   openDays: 26,
 };
 
-/* ---------- Untung riil per channel ---------- */
+// Untung riil per channel
 
 export type Channel = {
   id: string;
@@ -38,7 +38,7 @@ export function channelProfit(c: Channel) {
   return { cogs, fee, profit, margin: profit / c.revenue };
 }
 
-/* ---------- Radar shift: rata-rata selisih kas per shift ---------- */
+// Radar shift: rata-rata selisih kas per shift
 
 export const SHIFTS = ["Pagi", "Siang", "Malam"] as const;
 export const DAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"] as const;
@@ -58,7 +58,7 @@ export const cashGapMonthly = SHIFT_GAPS.reduce(
   0,
 );
 
-/* ---------- Cek promo ---------- */
+// Cek promo
 
 export type Promo = {
   id: string;
@@ -85,7 +85,7 @@ export function promoResult(p: Promo) {
 
 export const promoLossMonthly = PROMOS.reduce((s, p) => s + Math.min(0, promoResult(p).delta), 0) * -1;
 
-/* ---------- Papan basi + saran produksi ---------- */
+// Papan basi + saran produksi
 
 export type StockItem = { id: string; name: string; left: string; daysLeft: number; valueAtRisk: number };
 
@@ -108,11 +108,11 @@ export const PRODUCTION: ProductionTip[] = [
 /** Waste logged in October. */
 export const wasteMonthly = 860_000;
 
-/* ---------- Porsi melebihi resep ---------- */
+// Porsi melebihi resep
 
 export const portionOverrunMonthly = 630_000;
 
-/* ---------- Peta Kebocoran ---------- */
+// Peta Kebocoran
 
 export type Leak = {
   id: string;

@@ -59,8 +59,8 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
       {prices && (
         <div className="ar-card mt-3 flex flex-wrap gap-x-8 gap-y-2 text-[15px]">
           <span>Harga rata-rata: <strong>{cost ? `${rp(cost.harga_rata)}/${p.satuan_dasar}` : "belum ada"}</strong></span>
-          <span>Harga beli terakhir: <strong>{cost?.harga_terakhir != null ? `${rp(cost.harga_terakhir)}/${p.satuan_dasar}` : "—"}</strong></span>
-          <span>Nilai di gudang: <strong>{cost ? rp(p.di_gudang * cost.harga_rata) : "—"}</strong></span>
+          <span>Harga beli terakhir: <strong>{cost?.harga_terakhir != null ? `${rp(cost.harga_terakhir)}/${p.satuan_dasar}` : "–"}</strong></span>
+          <span>Nilai di gudang: <strong>{cost ? rp(p.di_gudang * cost.harga_rata) : "–"}</strong></span>
         </div>
       )}
 
@@ -153,7 +153,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
                     <td>{MOVEMENT_LABEL[m.tipe as MovementType]}</td>
                     <td className={`num font-medium ${v < 0 ? "text-loss" : ""}`}>{v > 0 ? "+" : ""}{qty(v, p.satuan_dasar)}</td>
                     <td>{by ?? "Sistem"}</td>
-                    <td className="ar-muted">{m.catatan ?? "—"}</td>
+                    <td className="ar-muted">{m.catatan ?? "–"}</td>
                   </tr>
                 );
               })}

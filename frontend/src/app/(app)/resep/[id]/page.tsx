@@ -39,9 +39,9 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
           <div className="ar-card"><p className="ar-muted text-[14px]">Per {menu.hasil_satuan}</p><p className="ar-stat mt-1">Rp{n2(c.perUnit)}</p></div>
         ) : (
           <>
-            <div className="ar-card"><p className="ar-muted text-[14px]">Harga jual</p><p className="ar-stat mt-1">{menu.harga_jual ? rp(menu.harga_jual) : "—"}</p></div>
-            <div className="ar-card"><p className="ar-muted text-[14px]">Untung kotor</p><p className="ar-stat mt-1">{menu.harga_jual ? rp(menu.harga_jual - c.perUnit) : "—"}</p></div>
-            <div className="ar-card"><p className="ar-muted text-[14px]">Food cost</p><p className={`ar-stat mt-1 ${fc && fc > 0.4 ? "text-loss" : ""}`}>{fc === null ? "—" : pct(fc, 1)}</p></div>
+            <div className="ar-card"><p className="ar-muted text-[14px]">Harga jual</p><p className="ar-stat mt-1">{menu.harga_jual ? rp(menu.harga_jual) : "–"}</p></div>
+            <div className="ar-card"><p className="ar-muted text-[14px]">Untung kotor</p><p className="ar-stat mt-1">{menu.harga_jual ? rp(menu.harga_jual - c.perUnit) : "–"}</p></div>
+            <div className="ar-card"><p className="ar-muted text-[14px]">Food cost</p><p className={`ar-stat mt-1 ${fc && fc > 0.4 ? "text-loss" : ""}`}>{fc === null ? "–" : pct(fc, 1)}</p></div>
           </>
         )}
       </div>
@@ -51,7 +51,7 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
       <div className="ar-table-wrap">
         <table className="ar-table">
           <thead>
-            <tr><th>Bahan</th><th className="num">Jumlah bersih</th><th className="num">Yield</th><th className="num">Jumlah kotor</th><th className="num">Harga/satuan</th><th className="num">Biaya</th><th className="num">Porsi biaya</th><th><span className="sr-only">Aksi</span></th></tr>
+            <tr><th>Bahan</th><th className="num">Per porsi</th><th className="num">Terpakai</th><th className="num">Perlu dibeli</th><th className="num">Harga/satuan</th><th className="num">Biaya</th><th className="num">Porsi biaya</th><th><span className="sr-only">Aksi</span></th></tr>
           </thead>
           <tbody>
             {c.lines.length === 0 && <tr><td colSpan={8} className="ar-muted py-6 text-center">Belum ada bahan. Tambahkan di bawah.</td></tr>}
@@ -71,7 +71,7 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
                   <td className="num">{n2(l.grossQty)} {unit}</td>
                   <td className="num">{l.unitCost === null ? <span className="text-loss">belum ada</span> : `Rp${n2(l.unitCost)}`}</td>
                   <td className="num font-medium">{rp(l.cost)}</td>
-                  <td className="num ar-muted">{c.total ? pct(l.cost / c.total) : "—"}</td>
+                  <td className="num ar-muted">{c.total ? pct(l.cost / c.total) : "–"}</td>
                   <td>
                     <ActionForm action={deleteLine} submitLabel="Hapus" pendingLabel="…" variant="ghost" size="sm" className="contents">
                       <input type="hidden" name="id" value={l.id} /><input type="hidden" name="menu_id" value={id} />
@@ -83,7 +83,7 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
           </tbody>
         </table>
       </div>
-      <p className="ar-muted mt-2 text-[13px] leading-5">Jumlah kotor = jumlah bersih ÷ yield. Contoh: ayam 200 g bersih dengan yield 85% butuh 235 g ayam mentah.</p>
+      <p className="ar-muted mt-2 text-[13px] leading-5">Terpakai adalah bagian bahan yang masuk ke piring setelah dibersihkan. Ayam 200 g di piring dengan 85% terpakai berarti perlu dibeli 235 g ayam mentah.</p>
 
       <div className="mt-8 grid gap-4 lg:grid-cols-2">
         <section className="ar-card" aria-labelledby="tambah-h">
@@ -104,10 +104,10 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
               </select>
             </label>
             <div className="grid grid-cols-2 gap-3">
-              <label className="ar-field">Jumlah bersih (satuan dasar)
+              <label className="ar-field">Jumlah per porsi (gram, ml, atau pcs)
                 <input className="ar-input" name="qty" type="number" step="any" min="0" inputMode="decimal" required />
               </label>
-              <label className="ar-field">Yield %
+              <label className="ar-field">Bagian terpakai (%)
                 <input className="ar-input" name="yield_pct" type="number" step="any" min="1" max="100" defaultValue={100} inputMode="decimal" />
               </label>
             </div>

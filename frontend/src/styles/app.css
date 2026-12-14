@@ -170,4 +170,157 @@
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.02em;
   }
+
+  /* Stock position bar: the app's one repeated visual. Solid = on hand,
+     tint = in purchasing, hatched = on the truck. Orange only when on hand is under minimum. */
+  .ar-stockbar {
+    position: relative;
+    display: flex;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--lv-void-3);
+  }
+  .ar-stockbar > span:not(.ar-stockbar-min) {
+    height: 100%;
+  }
+  .ar-stockbar > span:first-child {
+    border-radius: 3px 0 0 3px;
+  }
+  .ar-stockbar-gudang {
+    background: var(--lv-primary);
+  }
+  .ar-stockbar[data-short] .ar-stockbar-gudang {
+    background: var(--lv-loss);
+  }
+  .ar-stockbar-proses {
+    background: var(--lv-primary-soft);
+    box-shadow: inset 0 0 0 1px rgba(37, 87, 230, 0.45);
+  }
+  .ar-stockbar-kirim {
+    background: repeating-linear-gradient(135deg, var(--lv-primary) 0 2px, var(--lv-primary-soft) 2px 5px);
+  }
+  .ar-stockbar-min {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--lv-text);
+  }
+  .ar-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--lv-text-muted);
+  }
+  .ar-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ar-legend i {
+    display: inline-block;
+    width: 14px;
+    height: 10px;
+    border-radius: 2px;
+  }
+  .ar-legend .ar-stockbar-min-key {
+    width: 2px;
+    height: 14px;
+    border-radius: 0;
+    background: var(--lv-text);
+  }
+
+  /* Phone list used instead of wide tables on gudang pages. */
+  .ar-list {
+    border: 1px solid var(--lv-line);
+    border-radius: 12px;
+  }
+  .ar-list > li + li {
+    border-top: 1px solid var(--lv-line);
+  }
+  .ar-list-row {
+    display: grid;
+    gap: 8px;
+    padding: 14px 16px;
+  }
+  a.ar-list-row:hover {
+    background: var(--lv-void-2);
+  }
+  .ar-kv {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--lv-text-muted);
+  }
+  .ar-kv b {
+    font-weight: 560;
+    color: var(--lv-text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Status pipeline on the dashboard. Arrows are drawn between steps because the order is the lifecycle. */
+  .ar-flow {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border: 1px solid var(--lv-line);
+    border-radius: var(--radius-card);
+    overflow: hidden;
+  }
+  .ar-flow li {
+    position: relative;
+    display: grid;
+    gap: 2px;
+    padding: 14px 16px 14px 20px;
+  }
+  .ar-flow li + li {
+    border-left: 1px solid var(--lv-line);
+  }
+  .ar-flow li + li::before {
+    content: "";
+    position: absolute;
+    left: -6px;
+    top: 50%;
+    width: 10px;
+    height: 10px;
+    margin-top: -5px;
+    background: var(--lv-void);
+    border-top: 1px solid var(--lv-line-strong);
+    border-right: 1px solid var(--lv-line-strong);
+    transform: rotate(45deg);
+  }
+  .ar-flow-n {
+    font-size: 28px;
+    line-height: 34px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+  .ar-flow li[data-empty] .ar-flow-n {
+    color: var(--lv-text-faint);
+  }
+  .ar-flow-l {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--lv-text-muted);
+  }
+  @media (max-width: 520px) {
+    .ar-flow {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ar-flow li:nth-child(3) {
+      border-left: 0;
+      border-top: 1px solid var(--lv-line);
+    }
+    .ar-flow li:nth-child(4) {
+      border-top: 1px solid var(--lv-line);
+    }
+    .ar-flow li:nth-child(3)::before {
+      display: none;
+    }
+  }
 }

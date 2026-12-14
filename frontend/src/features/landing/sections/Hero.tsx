@@ -5,7 +5,7 @@ import { useMotionPrefs } from "../components/MotionPrefs";
 import { DataFlow } from "../components/DataFlow";
 import { ArrowLabel } from "../components/ArrowLabel";
 
-const LINES = ["Lihat ke mana", "untung usahamu bocor."];
+const LINES = ["Stok, pembelian, dan HPP", "dalam satu alur."];
 
 export function Hero() {
   const { reduced, paused, setPaused } = useMotionPrefs();
@@ -22,11 +22,11 @@ export function Hero() {
           ))}
         </h1>
         <p className="lv-lead mx-auto mt-6 max-w-[560px] text-fg-muted">
-          Arus membaca data kasir, QRIS, dan aplikasi pesan-antar yang sudah kamu punya, lalu menunjukkan berapa rupiah yang bocor tiap bulan dan dari mana asalnya.
+          Takar menghubungkan gudang, purchasing, dan manajer dapur. Bahan yang menipis langsung diajukan, pesanan ke supplier terpantau sampai barang diterima, dan HPP tiap menu mengikuti harga beli terbaru.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <Link href="/demo" className="lv-btn lv-btn-primary lv-btn-arrow"><ArrowLabel>Coba Sekarang</ArrowLabel></Link>
-          <a href="#demo" className="lv-btn lv-btn-ghost">Lihat cara kerjanya</a>
+          <Link href="/masuk#akun-demo" className="lv-btn lv-btn-primary lv-btn-arrow"><ArrowLabel>Coba akun demo</ArrowLabel></Link>
+          <a href="#demo" className="lv-btn lv-btn-ghost">Lihat alurnya</a>
         </div>
       </div>
 

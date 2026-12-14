@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ShiftRadar } from "@/features/demo/ui/ShiftRadar";
 import { PageHead } from "@/features/demo/PageHead";
 
-export const metadata: Metadata = { title: "Radar Shift · Mode Demo Arus" };
+export const metadata: Metadata = { title: "Radar Shift · Mode Demo Takar" };
 
 export default function Page() {
   return (

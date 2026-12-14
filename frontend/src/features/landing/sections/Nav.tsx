@@ -2,14 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArusLogo } from "../components/ArusLogo";
+import { Logo } from "../components/Logo";
 import { ArrowLabel } from "../components/ArrowLabel";
 
 export const NAV_LINKS = [
-  { href: "#demo", label: "Demo" },
+  { href: "#demo", label: "Alur kerja" },
   { href: "#fitur", label: "Keunggulan" },
-  { href: "#harga", label: "Harga" },
-  { href: "#testimoni", label: "Testimoni" },
+  { href: "#cara-kerja", label: "Mulai" },
   { href: "#faq", label: "FAQ" },
 ];
 
@@ -53,8 +52,8 @@ export function Nav() {
           Lewati ke isi
         </a>
         <nav aria-label="Utama" className="flex h-16 items-center justify-between gap-6 pr-2.5 pl-4 sm:pl-5">
-          <Link href="/" aria-label="Arus, ke beranda" className="flex min-h-11 items-center text-fg">
-            <ArusLogo />
+          <Link href="/" aria-label="Takar, ke beranda" className="flex min-h-11 items-center text-fg">
+            <Logo />
           </Link>
           <ul className="hidden items-center gap-1 lg:flex">
             {NAV_LINKS.map((l) => (
@@ -69,8 +68,8 @@ export function Nav() {
             <Link href="/masuk" className="lv-btn lv-btn-ghost hidden sm:inline-flex">
               Masuk
             </Link>
-            <Link href="/demo" className="lv-btn lv-btn-primary lv-btn-arrow">
-              <ArrowLabel>Coba Sekarang</ArrowLabel>
+            <Link href="/masuk#akun-demo" className="lv-btn lv-btn-primary lv-btn-arrow">
+              <ArrowLabel>Coba akun demo</ArrowLabel>
             </Link>
             <button
               ref={btn}

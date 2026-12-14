@@ -5,11 +5,15 @@ import { requireRole } from "@/lib/auth";
 import { fail, str, type ActionState } from "@/lib/actions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Role } from "@/lib/types";
+import { isDemoUser } from "@/lib/demo";
 
 const ROLES: Role[] = ["manajer", "gudang", "purchasing"];
 
+const DEMO_LOCKED = { error: "Akun demo tidak bisa mengubah daftar pengguna." };
+
 export async function createUser(_prev: ActionState, fd: FormData): Promise<ActionState> {
-  await requireRole("manajer");
+  const { user: me } = await requireRole("manajer");
+  if (isDemoUser(me.email)) return DEMO_LOCKED;
   const email = str(fd, "email").toLowerCase();
   const nama = str(fd, "nama");
   const password = str(fd, "password");
@@ -35,6 +39,7 @@ export async function createUser(_prev: ActionState, fd: FormData): Promise<Acti
 
 export async function updateUser(_prev: ActionState, fd: FormData): Promise<ActionState> {
   const { supabase, user } = await requireRole("manajer");
+  if (isDemoUser(user.email)) return DEMO_LOCKED;
   const id = str(fd, "id");
   const role = str(fd, "role") as Role;
   const aktif = str(fd, "aktif") === "1";

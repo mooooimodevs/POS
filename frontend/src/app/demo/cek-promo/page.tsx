@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PromoCheck } from "@/features/demo/ui/PromoCheck";
 import { PageHead } from "@/features/demo/PageHead";
 
-export const metadata: Metadata = { title: "Cek Promo · Mode Demo Arus" };
+export const metadata: Metadata = { title: "Cek Promo · Mode Demo Takar" };
 
 export default function Page() {
   return (
