@@ -1,15 +1,20 @@
-import type { CSSProperties, ReactNode } from "react";
+"use client";
+
+import { useState, type CSSProperties, type ReactNode } from "react";
+import type { ChipLayout, Pt } from "../lib/chipScene";
+import { ChipCanvas } from "./ChipCanvas";
 import { LogoMark } from "./Logo";
 
 /*
   Hero diagram: every team writes to the same stock record in Takar, and Takar
   answers with what needs action, shown as a chat reply. The line from the
   source behind the alert turns orange.
-  CSS only; under reduced motion or the page pause it rests in its final state.
+  The chip and its cables are WebGL (ChipCanvas); the SVG lines and hub tile
+  are the fallback and what shows until it is ready. Under reduced motion or
+  the page pause everything rests in its final state.
 */
-type Pt = [number, number];
 type Source = { id: string; name: string; icon: ReactNode; at: Pt; route: Pt[] };
-type Layout = { w: number; h: number; tilt: number; tile: number; hub: Pt; bubble: Pt; bubbleW: number; sources: Source[]; joints: Pt[] };
+type Layout = Omit<ChipLayout, "sources"> & { tilt: number; tile: number; bubble: Pt; bubbleW: number; sources: Source[] };
 
 // Icons: 24px grid, square caps, mitred joins.
 
@@ -57,42 +62,53 @@ const ICONS = {
 
 const DESKTOP: Layout = {
   w: 1200,
-  h: 480,
+  h: 580,
   tilt: 0,
   tile: 68,
-  hub: [600, 270],
-  bubble: [600, 214],
+  hub: [600, 345],
+  chip: 230,
+  strands: 3,
+  strandGap: 14,
+  cable: 3.6,
+  closeup: { look: [-0.5, 0.04, 0.06], azim: -38 },
+  bubble: [600, 222],
   bubbleW: 360,
-  joints: [
-    [430, 270],
-    [770, 270],
-  ],
   sources: [
-    { id: "gudang", name: "gudang", icon: ICONS.gudang, at: [160, 120], route: [[160, 120], [430, 120], [430, 270], [600, 270]] },
-    { id: "dapur", name: "dapur dan resep", icon: ICONS.dapur, at: [160, 420], route: [[160, 420], [430, 420], [430, 270], [600, 270]] },
-    { id: "manajer", name: "manajer", icon: ICONS.manajer, at: [600, 440], route: [[600, 440], [600, 270]] },
-    { id: "purchasing", name: "purchasing", icon: ICONS.purchasing, at: [1040, 120], route: [[1040, 120], [770, 120], [770, 270], [600, 270]] },
-    { id: "supplier", name: "supplier", icon: ICONS.supplier, at: [1040, 420], route: [[1040, 420], [770, 420], [770, 270], [600, 270]] },
+    { id: "gudang", name: "gudang", icon: ICONS.gudang, at: [160, 130], route: [[160, 130], [350, 130], [350, 313], [600, 313]] },
+    { id: "dapur", name: "dapur dan resep", icon: ICONS.dapur, at: [160, 470], route: [[160, 470], [350, 470], [350, 377], [600, 377]] },
+    { id: "manajer", name: "manajer", icon: ICONS.manajer, at: [600, 536], route: [[600, 536], [600, 345]] },
+    { id: "purchasing", name: "purchasing", icon: ICONS.purchasing, at: [1040, 130], route: [[1040, 130], [850, 130], [850, 313], [600, 313]] },
+    { id: "supplier", name: "supplier", icon: ICONS.supplier, at: [1040, 470], route: [[1040, 470], [850, 470], [850, 377], [600, 377]] },
   ],
 };
 
+// Phone: every team sits below the chip and gets its own lane into it.
 const xs = [44, 112, 180, 248, 316];
+const lanes = [144, 162, 180, 198, 216];
+const turns = [332, 356, 0, 356, 332];
 const PHONE: Layout = {
   w: 360,
-  h: 400,
+  h: 480,
   tilt: 0,
   tile: 46,
-  hub: [180, 170],
-  bubble: [180, 132],
+  hub: [180, 245],
+  chip: 112,
+  strands: 2,
+  strandGap: 7,
+  cable: 2,
+  closeup: { look: [-0.06, 0.04, 0.5], azim: 34 },
+  bubble: [180, 178],
   bubbleW: 270,
-  joints: [[180, 270]],
-  sources: (["gudang", "dapur", "manajer", "purchasing", "supplier"] as const).map((id, i) => ({
-    id,
-    name: id,
-    icon: ICONS[id],
-    at: [xs[i]!, 360] as Pt,
-    route: xs[i] === 180 ? [[180, 360], [180, 170]] : [[xs[i]!, 360], [xs[i]!, 270], [180, 270], [180, 170]],
-  })),
+  sources: (["gudang", "dapur", "manajer", "purchasing", "supplier"] as const).map((id, i) => {
+    const [x, lane, turn] = [xs[i]!, lanes[i]!, turns[i]!];
+    return {
+      id,
+      name: id,
+      icon: ICONS[id],
+      at: [x, 430] as Pt,
+      route: x === lane ? [[x, 430], [x, 245]] : [[x, 430], [x, turn], [lane, turn], [lane, 245]],
+    };
+  }),
 };
 
 /** Straight segments joined by small quadratic corners. */
@@ -161,18 +177,21 @@ function Bubble({ l }: { l: Layout }) {
 }
 
 function Plane({ l, className }: { l: Layout; className: string }) {
+  const [ready, setReady] = useState(false);
   const at = ([x, y]: Pt): CSSProperties => ({ left: pct(x, l.w), top: pct(y, l.h) });
   const size = { width: l.tile, height: l.tile };
   return (
     <div className={`[perspective:1500px] ${className}`}>
       <div
+        data-chip={ready ? "ready" : undefined}
         className="lv-flow relative mx-auto [transform-style:preserve-3d]"
         style={{ aspectRatio: `${l.w} / ${l.h}`, transform: `rotateX(${l.tilt}deg)`, transformOrigin: "50% 100%" }}
       >
-        {/* Floor slab: its trapezoid outline is what reads as depth. */}
-        <div className="absolute -inset-x-[3%] -inset-y-[6%] rounded-[8px] bg-[linear-gradient(180deg,var(--color-void)_0%,var(--color-void-2)_60%)] shadow-[inset_0_0_0_1px_var(--color-line)]" />
+        {/* The board. Dark so the light in the cables reads. */}
+        <div className="absolute -inset-x-[3%] -inset-y-[6%] rounded-[12px] bg-ink" />
+        <ChipCanvas layout={l} threat={THREAT} onReady={setReady} />
 
-        <svg viewBox={`0 0 ${l.w} ${l.h}`} className="absolute inset-0 h-full w-full overflow-visible" fill="none">
+        <svg viewBox={`0 0 ${l.w} ${l.h}`} className="lv-flow-lines absolute inset-0 h-full w-full overflow-visible" fill="none">
           {l.sources.map((s) => (
             <path key={`base-${s.id}`} d={route(s.route)} className="stroke-[color:var(--color-chart-muted)] opacity-70" strokeWidth={2} strokeLinejoin="miter" />
           ))}
@@ -184,23 +203,23 @@ function Plane({ l, className }: { l: Layout; className: string }) {
             .map((s) => (
               <path key={`threat-${s.id}`} d={route([...s.route].reverse())} pathLength={1} className="lv-flow-threat" strokeWidth={4} strokeLinecap="square" strokeLinejoin="miter" />
             ))}
-          {l.joints.map(([x, y]) => (
-            <rect key={`j-${x}-${y}`} x={x - 5} y={y - 5} width={10} height={10} className="fill-[color:var(--color-void)] stroke-[color:var(--color-chart-muted)]" strokeWidth={2} />
-          ))}
         </svg>
 
-        {l.sources.map((s) => (
-          <span key={s.id} className={`lv-flow-tile absolute grid place-items-center rounded-[6px] text-fg ${s.id === THREAT ? "lv-flow-tile-threat" : ""}`} style={{ ...at(s.at), ...size }}>
-            {s.icon}
-            {s.id === THREAT ? <span className="lv-flow-alert absolute -top-2 -right-2 grid h-5 w-5 place-items-center rounded-[4px] bg-loss text-[12px] leading-none font-bold text-white">!</span> : null}
+        {/* Everything on top of the board clears out as the camera moves in. */}
+        <div className="lv-chip-ui absolute inset-0">
+          {l.sources.map((s) => (
+            <span key={s.id} className={`lv-flow-tile absolute grid place-items-center rounded-[6px] text-fg ${s.id === THREAT ? "lv-flow-tile-threat" : ""}`} style={{ ...at(s.at), ...size }}>
+              {s.icon}
+              {s.id === THREAT ? <span className="lv-flow-alert absolute -top-2 -right-2 grid h-5 w-5 place-items-center rounded-[4px] bg-loss text-[12px] leading-none font-bold text-white">!</span> : null}
+            </span>
+          ))}
+
+          <span className="lv-flow-tile lv-flow-hub absolute grid place-items-center rounded-[8px]" style={{ ...at(l.hub), width: l.tile * 1.25, height: l.tile * 1.25 }}>
+            <LogoMark size={Math.round(l.tile * 0.75)} />
           </span>
-        ))}
 
-        <span className="lv-flow-tile lv-flow-hub absolute grid place-items-center rounded-[8px]" style={{ ...at(l.hub), width: l.tile * 1.25, height: l.tile * 1.25 }}>
-          <LogoMark size={Math.round(l.tile * 0.75)} />
-        </span>
-
-        <Bubble l={l} />
+          <Bubble l={l} />
+        </div>
       </div>
     </div>
   );
@@ -229,9 +248,11 @@ export function DataFlow({ className = "" }: { className?: string }) {
       </p>
       <div aria-hidden="true" className="relative mx-auto max-w-[980px]">
         <Plane l={DESKTOP} className="hidden md:block" />
-        <FloatCard className="top-[47%] -left-[9%]" delay={0.5} label="PR-00008 · Gudang" value="Cabai 3 kg diajukan" />
-        <FloatCard className="top-[47%] -right-[9%]" delay={0.9} label="Purchasing" value="Pesanan ke supplier dikirim" />
-        <FloatCard className="right-[17%] -bottom-[5%]" delay={1.3} label="Penerimaan" value="Beras 30 dari 50 kg" progress={0.6} />
+        <div className="lv-chip-ui absolute inset-0">
+          <FloatCard className="top-[47%] -left-[9%]" delay={0.5} label="PR-00008 · Gudang" value="Cabai 3 kg diajukan" />
+          <FloatCard className="top-[47%] -right-[9%]" delay={0.9} label="Purchasing" value="Pesanan ke supplier dikirim" />
+          <FloatCard className="right-[17%] -bottom-[5%]" delay={1.3} label="Penerimaan" value="Beras 30 dari 50 kg" progress={0.6} />
+        </div>
         <Plane l={PHONE} className="mx-auto max-w-[400px] md:hidden" />
       </div>
     </div>

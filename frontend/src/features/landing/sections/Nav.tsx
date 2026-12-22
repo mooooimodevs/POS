@@ -45,7 +45,7 @@ export function Nav() {
     <header className="fixed inset-x-3 top-3 z-50 sm:inset-x-4 sm:top-4">
       <div
         className={`mx-auto max-w-[1240px] rounded-[16px] border transition-[background-color,border-color,box-shadow,backdrop-filter] duration-300 ${
-          solid ? "border-line bg-void/70 shadow-[0_8px_24px_-12px_rgba(11,18,32,0.18)] backdrop-blur-[14px] backdrop-saturate-150" : "border-transparent"
+          solid ? "border-line bg-void/92 shadow-[0_8px_24px_-12px_rgba(11,18,32,0.18)] backdrop-blur-[14px] backdrop-saturate-150" : "border-transparent"
         }`}
       >
         <a href="#isi" className="sr-only-focusable lv-btn lv-btn-primary absolute top-2 left-2">

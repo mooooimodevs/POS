@@ -11,7 +11,7 @@ export function Hero() {
   const { reduced, paused, setPaused } = useMotionPrefs();
 
   return (
-    <section aria-labelledby="hero-title" className="relative overflow-hidden bg-void pt-28 pb-10 sm:pt-32 sm:pb-12">
+    <section aria-labelledby="hero-title" className="relative overflow-clip bg-void pt-28 sm:pt-32">
       <div aria-hidden="true" className="lv-hero-grid pointer-events-none absolute inset-0" />
       <div className="relative z-10 mx-auto max-w-[1240px] px-4 text-center sm:px-6">
         <h1 id="hero-title" className="lv-hero mx-auto max-w-[900px] text-fg">
@@ -30,25 +30,30 @@ export function Hero() {
         </div>
       </div>
 
-      <DataFlow className="relative mt-6 sm:mt-8" />
+      {/* The diagram pins at mid-viewport while the camera flies into the chip. */}
+      <div className="lv-chip-track relative z-20 mt-16 sm:mt-20">
+        <div className="lv-chip-pin">
+          <DataFlow />
 
-      <div className="relative mx-auto mt-4 flex max-w-[1240px] justify-end px-4 sm:mt-6 sm:px-6">
-        {/* Diagram loops every 8s, so it keeps a pause control (WCAG 2.2.2),
-            icon-only to stay quiet. Hidden when the system already stops motion. */}
-        {!reduced && (
-          <button
-            type="button"
-            onClick={() => setPaused(!paused)}
-            aria-pressed={paused}
-            aria-label={paused ? "Putar animasi" : "Jeda animasi"}
-            title={paused ? "Putar animasi" : "Jeda animasi"}
-            className="flex size-11 cursor-pointer items-center justify-center rounded-full text-fg-faint transition-colors hover:bg-void-3 hover:text-fg"
-          >
-            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" fill="currentColor">
-              {paused ? <path d="M4 2.5v9l7.5-4.5z" /> : <path d="M3.5 2.5h2.5v9H3.5zM8 2.5h2.5v9H8z" />}
-            </svg>
-          </button>
-        )}
+          <div className="absolute inset-x-0 top-full mx-auto mt-10 flex max-w-[1240px] justify-end px-4 sm:mt-12 sm:px-6">
+            {/* Diagram loops every 8s, so it keeps a pause control (WCAG 2.2.2),
+                icon-only to stay quiet. Hidden when the system already stops motion. */}
+            {!reduced && (
+              <button
+                type="button"
+                onClick={() => setPaused(!paused)}
+                aria-pressed={paused}
+                aria-label={paused ? "Putar animasi" : "Jeda animasi"}
+                title={paused ? "Putar animasi" : "Jeda animasi"}
+                className="lv-chip-pause flex size-11 cursor-pointer items-center justify-center rounded-full text-fg-faint transition-colors hover:bg-void-3 hover:text-fg"
+              >
+                <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" fill="currentColor">
+                  {paused ? <path d="M4 2.5v9l7.5-4.5z" /> : <path d="M3.5 2.5h2.5v9H3.5zM8 2.5h2.5v9H8z" />}
+                </svg>
+              </button>
+            )}
+          </div>
+        </div>
       </div>
     </section>
   );

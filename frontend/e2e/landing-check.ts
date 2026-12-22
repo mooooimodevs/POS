@@ -177,7 +177,8 @@ const browser = await chromium.launch();
 {
   const { ctx, page } = await open(browser);
   await page.goto(BASE, { waitUntil: "load" });
-  check("no canvas anywhere (3D removed)", (await page.locator("canvas").count()) === 0);
+  const chip = await page.waitForSelector('.lv-flow[data-chip="ready"] canvas', { timeout: 15000 }).then(() => true, () => false);
+  check("hero 3D chip loads, one canvas", chip && (await page.locator("canvas").count()) === 1);
   const pulse = await page.locator(".lv-flow-pulse").first().evaluate((el) => getComputedStyle(el).animationName);
   check("hero flow pulses animate", pulse === "lv-flow-run", pulse);
   await page.getByRole("button", { name: "Jeda animasi aliran" }).click();

@@ -30,6 +30,7 @@ frontend/                   aplikasi Next.js (Root Directory di Vercel)
     lib/                    auth, klien Supabase, query, HPP, format
     styles/app.css          gaya aplikasi (token warna dari features/landing)
     proxy.ts                refresh sesi, arahkan tamu ke /masuk
+  assets-src/chip.py        model chip hero (Blender); perintah ekspor ada di dalam file
   scripts/                  test-db, seed-users, alat QA
   e2e/stok-roles.ts         tes 3 role di browser
 ```
