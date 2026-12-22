@@ -11,7 +11,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
   on the board lands on the same spot as its layout coordinate, and the HTML
   tiles can sit on top without projection. Scrolling through the pinned track
   opens the board to the full viewport and flies the camera
-  along shotsFor().
+  along shotsFor(): close-ups first, then back out while the chip comes apart.
 */
 export type Pt = [number, number];
 export type ChipLayout = {
@@ -25,9 +25,14 @@ export type ChipLayout = {
   cable: number;
   /** Close-up of the leads on the side where the cables arrive. */
   closeup: { look: [number, number, number]; azim: number };
+  /** Exploded view: layer spacing, framing, and sideways shift (share of the width). */
+  apart: { gap: number; span: number; pan: number; labels: "both" | "right" };
   sources: { id: string; route: Pt[] }[];
 };
+export type ChipPart = "Lid" | "Die" | "Frame" | "Base" | "Leads";
 export type ChipOptions = {
+  /** Label elements by layer; the scene positions them. */
+  labels: Partial<Record<ChipPart, HTMLElement | null>>;
   threat: string;
   /** Scroll progress through the pinned track, 0 to 1. */
   progress: () => number;
@@ -51,24 +56,35 @@ const FLAT_FOV = 0.8;
   sizes (x right, y up, z towards the viewer); `span` is how much of the scene
   fits the short side of the viewport, also in chip sizes.
 */
-type Shot = { at: number; look: [number, number, number]; span: number; elev: number; azim: number; fov: number };
+type Shot = { at: number; look: [number, number, number]; span: number; elev: number; azim: number; fov: number; pan?: number; labelled?: boolean };
 const shotsFor = (l: ChipLayout): Shot[] => [
-  { at: 0.36, look: [0, 0.03, 0.02], span: 1.75, elev: 40, azim: 24, fov: 26 },
-  { at: 0.68, ...l.closeup, span: 0.62, elev: 24, fov: 32 },
-  { at: 1, look: [0, 0.17, 0], span: 0.66, elev: 50, azim: 16, fov: 30 },
+  { at: 0.2, look: [0, 0.03, 0.02], span: 1.75, elev: 40, azim: 24, fov: 26 },
+  { at: 0.38, ...l.closeup, span: 0.62, elev: 24, fov: 32 },
+  { at: 0.55, look: [0, 0.17, 0], span: 0.66, elev: 50, azim: 16, fov: 30 },
+  { at: 0.78, look: [0, 0.5 * l.apart.gap + 0.1, 0], span: l.apart.span, elev: 23, azim: -30, fov: 26, pan: l.apart.pan, labelled: l.apart.labels === "both" },
+  { at: 1, look: [0, 0.5 * l.apart.gap + 0.1, 0], span: l.apart.span, elev: 27, azim: -56, fov: 26, pan: l.apart.pan, labelled: l.apart.labels === "both" },
 ];
 /** Progress at which the board fills the viewport. */
-const OPEN_AT = 0.2;
+const OPEN_AT = 0.11;
+
+/** Layers from the top: lift when open (times the gap), height at rest, half width, start of the move. */
+const PARTS: { name: ChipPart; lift: number; y: number; half: number; from: number }[] = [
+  { name: "Lid", lift: 1, y: 0.15, half: 0.31, from: 0.58 },
+  { name: "Die", lift: 0.72, y: 0.105, half: 0.22, from: 0.61 },
+  { name: "Frame", lift: 0.48, y: 0.108, half: 0.36, from: 0.63 },
+  { name: "Base", lift: 0.23, y: 0.06, half: 0.5, from: 0.65 },
+  { name: "Leads", lift: 0, y: 0.02, half: 0.6, from: 0.65 },
+];
 
 const FLOW = /* glsl */ `
-  uniform float uTime, uRest, uSeed, uLen, uReveal, uFade;
+  uniform float uTime, uRest, uGain, uSeed, uLen, uReveal, uFade;
   uniform vec3 uBlue, uAlert;
   // Pulses travel from the team (u = 0) to the chip (u = 1).
   float flow(float u) {
     float x = fract((u * uLen - uTime * 1.5) / 2.1 + uSeed);
     float pulse = pow(smoothstep(0.3, 0.9, x), 2.0) * (1.0 - smoothstep(0.9, 1.0, x));
     float blink = 0.16 + 0.12 * sin(uTime * 2.4 + uSeed * 6.283);
-    return mix(blink + pulse, 0.6, uRest);
+    return mix(blink + pulse, 0.6, uRest) * uGain;
   }
   // The alert colour runs back from the chip to the source.
   vec3 tint(float u) {
@@ -123,7 +139,7 @@ function ribbon(curve: THREE.Curve<THREE.Vector3>, width: number, y: number) {
   return g;
 }
 
-export async function createChipScene(host: HTMLElement, l: ChipLayout, { threat, progress, onProgress, onLost }: ChipOptions): Promise<ChipScene> {
+export async function createChipScene(host: HTMLElement, l: ChipLayout, { threat, labels, progress, onProgress, onLost }: ChipOptions): Promise<ChipScene> {
   // Throws when WebGL is unavailable; the caller then keeps the SVG diagram.
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "low-power" });
   const scene = new THREE.Scene();
@@ -176,6 +192,7 @@ export async function createChipScene(host: HTMLElement, l: ChipLayout, { threat
     chip.scale.setScalar(size);
     chip.position.copy(center);
     scene.add(chip);
+    const parts = PARTS.map((p) => ({ ...p, node: chip.getObjectByName(p.name), label: labels[p.name] }));
     let glow: THREE.MeshStandardMaterial | undefined;
     chip.traverse((o) => {
       if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial && o.material.name === "Glow") glow = o.material;
@@ -230,7 +247,7 @@ export async function createChipScene(host: HTMLElement, l: ChipLayout, { threat
     scene.add(spillMesh);
 
     /* Cables */
-    const shared = { uTime: { value: 0 }, uRest: { value: 0 }, uBlue: { value: new THREE.Color("#3d78ff") }, uAlert: { value: new THREE.Color("#ff5a1f") } };
+    const shared = { uTime: { value: 0 }, uRest: { value: 0 }, uGain: { value: 1 }, uBlue: { value: new THREE.Color("#3d78ff") }, uAlert: { value: new THREE.Color("#ff5a1f") } };
     const alert = { uReveal: { value: 0 }, uFade: { value: 0 } };
     const quiet = { uReveal: { value: 0 }, uFade: { value: 0 } };
     const r = l.cable * UNIT;
@@ -317,6 +334,7 @@ export async function createChipScene(host: HTMLElement, l: ChipLayout, { threat
     const flow = host.closest<HTMLElement>(".lv-flow") ?? host;
     const rest = { width: 0, height: 0, insetX: 0, insetY: 0, view: 1 };
     const look = new THREE.Vector3();
+    const anchor = new THREE.Vector3();
     const SHOTS = shotsFor(l);
     let shown = progress();
     const aim = () => {
@@ -327,11 +345,17 @@ export async function createChipScene(host: HTMLElement, l: ChipLayout, { threat
       const k = THREE.MathUtils.smoothstep(shown, a?.at ?? 0, b.at);
       // Sizes and lens change by ratio, so the approach feels even.
       const ratio = (from: number, to: number) => from * (to / from) ** k;
-      const span = (s: Shot) => (s.span * size) / Math.min(1, width / height);
+      const span = (s: Shot) => {
+        const fit = (s.span * size) / Math.min(1, width / height);
+        // Leave room for a column of text on each side (names only below 1024px).
+        const text = width < 1024 ? 185 : 250;
+        return s.labelled ? Math.max(fit, (size * height * 1.82) / (width - 2 * text)) : fit;
+      };
       const view = ratio(a ? span(a) : rest.view, span(b));
       const fov = ratio(a?.fov ?? FLAT_FOV, b.fov);
       const elev = THREE.MathUtils.lerp(a ? THREE.MathUtils.degToRad(a.elev) : ELEV, THREE.MathUtils.degToRad(b.elev), k);
       const azim = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(a?.azim ?? 0, b.azim, k));
+      const pan = THREE.MathUtils.lerp(a?.pan ?? 0, b.pan ?? 0, k);
       const point = (s: Shot, i: 0 | 1 | 2) => center.getComponent(i) + s.look[i] * size;
       for (const i of [0, 1, 2] as const) look.setComponent(i, THREE.MathUtils.lerp(a ? point(a, i) : 0, point(b, i), k));
       const dist = view / 2 / Math.tan(THREE.MathUtils.degToRad(fov) / 2);
@@ -341,10 +365,28 @@ export async function createChipScene(host: HTMLElement, l: ChipLayout, { threat
       camera.far = dist + 60;
       camera.position.set(Math.sin(azim) * Math.cos(elev), Math.sin(elev), Math.cos(azim) * Math.cos(elev)).multiplyScalar(dist).add(look);
       camera.lookAt(look);
-      camera.updateProjectionMatrix();
+      camera.setViewOffset(width, height, pan * width, 0, width, height);
+      camera.updateMatrixWorld();
       const fog = scene.fog as THREE.Fog;
       fog.near = dist + size * 1.5;
       fog.far = dist + size * 7;
+
+      // Layers lift off one after the other, top first, with their labels behind them.
+      const turn = Math.abs(Math.cos(azim)) + Math.abs(Math.sin(azim));
+      const px = (size * height) / view;
+      parts.forEach((part, i) => {
+        const up = THREE.MathUtils.smootherstep(shown, part.from, part.from + 0.15) * part.lift * l.apart.gap;
+        if (part.node) part.node.position.y = up;
+        if (!part.label) return;
+        const seen = THREE.MathUtils.smoothstep(shown, 0.76 + i * 0.012, 0.8 + i * 0.012);
+        part.label.style.opacity = String(seen);
+        if (!seen) return;
+        const side = l.apart.labels === "both" && i % 2 ? -1 : 1;
+        const at = anchor.set(center.x, center.y + (part.y + up) * size, center.z).project(camera);
+        const edge = part.half * turn * 0.92;
+        part.label.style.setProperty("--line", `${Math.max(12, (0.64 * turn - edge) * px)}px`);
+        part.label.style.transform = `translate(${((at.x + 1) / 2) * width + side * edge * px}px, ${((1 - at.y) / 2) * height}px) translate(${side < 0 ? "-100%" : "0"}, -50%)`;
+      });
 
       // The canvas always spans the viewport; only its window opens up.
       const open = 1 - THREE.MathUtils.smoothstep(shown, 0, OPEN_AT);
@@ -370,7 +412,9 @@ export async function createChipScene(host: HTMLElement, l: ChipLayout, { threat
       shared.uRest.value = paused ? 1 : 0;
       const beat = paused ? 0.6 : 0.5 + 0.5 * Math.sin(t * 2.4);
       if (glow) glow.emissiveIntensity = 1.3 + beat * 1.5;
-      spill.uPower.value = (0.22 + beat * 0.26) * (1 - 0.6 * THREE.MathUtils.smoothstep(shown, OPEN_AT, 0.6));
+      spill.uPower.value = (0.22 + beat * 0.26) * (1 - 0.6 * THREE.MathUtils.smoothstep(shown, OPEN_AT, 0.36));
+      // Cables step back once the layers are the subject.
+      shared.uGain.value = 1 - 0.55 * THREE.MathUtils.smoothstep(shown, 0.6, 0.76);
       aim();
       renderer.render(scene, camera);
     };

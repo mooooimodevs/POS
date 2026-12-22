@@ -484,7 +484,7 @@ body:has(:is(.demo-app, .arus-app)) {
   --stage-w: min(400px, 100vw - 32px);
   --stage-h: calc(var(--stage-w) * 480 / 360);
   --gap: max(96px, (100svh - var(--stage-h)) / 2);
-  height: calc(var(--stage-h) + var(--gap) + 260svh);
+  height: calc(var(--stage-h) + var(--gap) + 440svh);
   padding-bottom: var(--gap);
 }
 @media (min-width: 768px) {
@@ -514,7 +514,7 @@ body:has(:is(.demo-app, .arus-app)) {
   }
 }
 .lv-chip-ui {
-  opacity: calc(1 - var(--zoom, 0) * 9);
+  opacity: calc(1 - var(--zoom, 0) * 16);
 }
 .lv-chip-track[data-zoomed] .lv-chip-pause:not(:hover) {
   color: #fff;
@@ -528,6 +528,35 @@ body:has(:is(.demo-app, .arus-app)) {
   height: max(200lvh - 100svh, var(--stage-h) * 1.12);
   transform: translate(-50%, -50%);
   pointer-events: none;
+}
+
+/* Labels of the opened chip, positioned by chipScene.ts. */
+.lv-part {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0;
+}
+.lv-part[data-side="left"] {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+.lv-part-line {
+  width: var(--line, 40px);
+  height: 1px;
+  flex: none;
+  background: rgba(255, 255, 255, 0.5);
+}
+.lv-part-text {
+  flex: none;
+  padding: 4px 8px;
+  border-radius: 6px;
+  /* Cables can pass behind the text. */
+  background: rgba(11, 18, 32, 0.8);
 }
 
 /* 3D chip: fades in over the SVG diagram, which then steps aside. */

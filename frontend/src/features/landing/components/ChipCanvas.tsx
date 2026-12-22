@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { ChipLayout, ChipScene } from "../lib/chipScene";
+import type { ChipLayout, ChipPart, ChipScene } from "../lib/chipScene";
 import { readSaveData, readWeakDevice } from "../lib/clientStore";
 import { useMotionPrefs } from "./MotionPrefs";
 
@@ -11,6 +11,15 @@ import { useMotionPrefs } from "./MotionPrefs";
   SVG diagram underneath stays as it is and the pinned track around it folds up
   (data-chip-off, see .lv-chip-track).
 */
+
+/** What each layer stands for once the chip is taken apart, top to bottom. */
+const PARTS: { part: ChipPart; name: string; body: string }[] = [
+  { part: "Lid", name: "Dasbor", body: "Antrean pembelian, kiriman yang akan tiba, dan nilai stok." },
+  { part: "Die", name: "Stok gudang", body: "Satu catatan stok yang dipakai semua tim." },
+  { part: "Frame", name: "Resep dan HPP", body: "HPP tiap menu mengikuti harga beli terbaru." },
+  { part: "Base", name: "Permintaan pembelian", body: "Dari pengajuan gudang sampai barang diterima." },
+  { part: "Leads", name: "Akses per peran", body: "Gudang, purchasing, dan manajer punya akun sendiri." },
+];
 
 /** How far the pinned element has travelled inside its track, 0 to 1. */
 function trackProgress(track: HTMLElement | null) {
@@ -23,6 +32,7 @@ function trackProgress(track: HTMLElement | null) {
 
 export function ChipCanvas({ layout, threat, onReady }: { layout: ChipLayout; threat: string; onReady: (v: boolean) => void }) {
   const host = useRef<HTMLDivElement>(null);
+  const labels = useRef<Partial<Record<ChipPart, HTMLElement | null>>>({});
   const scene = useRef<ChipScene | null>(null);
   const { paused } = useMotionPrefs();
   const pausedRef = useRef(paused);
@@ -53,10 +63,11 @@ export function ChipCanvas({ layout, threat, onReady }: { layout: ChipLayout; th
         if (gone) return;
         const made = await createChipScene(el, layout, {
           threat,
+          labels: labels.current,
           progress: () => trackProgress(track),
           onProgress: (p) => {
             track?.style.setProperty("--zoom", p.toFixed(4));
-            track?.toggleAttribute("data-zoomed", p > 0.1);
+            track?.toggleAttribute("data-zoomed", p > 0.06);
           },
           onLost: () => {
             scene.current = null;
@@ -102,5 +113,24 @@ export function ChipCanvas({ layout, threat, onReady }: { layout: ChipLayout; th
     };
   }, [layout, threat, onReady]);
 
-  return <div ref={host} className="lv-flow-canvas" />;
+  return (
+    <div ref={host} className="lv-flow-canvas">
+      {PARTS.map((p, i) => (
+        <div
+          key={p.part}
+          ref={(el) => {
+            labels.current[p.part] = el;
+          }}
+          className="lv-part"
+          data-side={layout.apart.labels === "both" && i % 2 ? "left" : "right"}
+        >
+          <span className="lv-part-line" />
+          <span className="lv-part-text">
+            <span className="block max-w-[112px] text-[14px] leading-5 font-semibold text-white md:max-w-none md:text-[17px] md:leading-6">{p.name}</span>
+            <span className="mt-0.5 hidden w-[210px] text-[14px] leading-5 text-[#b9c6de] lg:block">{p.body}</span>
+          </span>
+        </div>
+      ))}
+    </div>
+  );
 }

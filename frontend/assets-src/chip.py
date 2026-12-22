@@ -3,7 +3,8 @@
 Usage: blender -b --factory-startup -P assets-src/chip.py -- public/landing-v3/chip.glb [chip.blend]
 
 The substrate is 1 x 1 unit with its underside at height 0; the web scene scales it.
-Material names are read by ChipScene.ts: "Glow" (logo and ring) is lit from there.
+chipScene.ts reads two kinds of names: the material "Glow", which it lights, and
+the objects Lid, Die, Frame, Base and Leads, which it pulls apart on scroll.
 """
 import math
 import os
@@ -34,6 +35,7 @@ GOLD = material("Gold", (0.83, 0.56, 0.22), 1.0, 0.3)
 PART = material("Part", (0.055, 0.045, 0.04), 0.1, 0.55)
 CAP_END = material("CapEnd", (0.72, 0.74, 0.78), 1.0, 0.28)
 ETCH = material("Etch", (0.34, 0.42, 0.58), 0.8, 0.45)
+SILICON = material("Silicon", (0.05, 0.035, 0.12), 0.85, 0.22)
 GLOW = material("Glow", (0.10, 0.28, 1.0), 0.0, 0.4, 1.0)
 
 
@@ -47,11 +49,15 @@ def rounded(w, d, r, steps=6):
     return pts
 
 
+LAYER = "Base"
+
+
 def add(name, verts, faces, mat, bevel=0.0, segments=2):
     me = bpy.data.meshes.new(name)
     me.from_pydata(verts, [], faces)
     me.validate()
     ob = bpy.data.objects.new(name, me)
+    ob["layer"] = LAYER
     bpy.context.collection.objects.link(ob)
     me.materials.append(mat)
     if bevel:
@@ -76,7 +82,7 @@ def slab(name, w, d, r, z0, z1, mat, bevel=0.0, at=(0, 0), segments=2, steps=6):
 
 
 def ring(name, w, r, t, z0, z1, mat, steps=14):
-    a, b = rounded(w, w, r, steps), rounded(w - 2 * t, w - 2 * t, r - t, steps)
+    a, b = rounded(w, w, r, steps), rounded(w - 2 * t, w - 2 * t, max(r - t, 0.012), steps)
     n = len(a)
     verts = [(x, y, z) for z in (z0, z1) for o in (a, b) for x, y in o]
     faces = []
@@ -88,7 +94,33 @@ def ring(name, w, r, t, z0, z1, mat, steps=14):
 
 slab("Substrate", 1.0, 1.0, 0.05, 0.03, 0.09, BOARD, 0.012, steps=12)
 ring("Ring", 0.80, 0.07, 0.010, 0.085, 0.098, GLOW)
-slab("LidBase", 0.72, 0.72, 0.05, 0.09, 0.125, LID, 0.008, steps=12)
+
+# Contacts under the die, hidden until the chip is opened.
+for i in range(11):
+    for j in range(11):
+        slab("Pad", 0.018, 0.018, 0.004, 0.0895, 0.0915, GOLD, at=((i - 5) * 0.036, (j - 5) * 0.036), steps=1)
+
+LAYER = "Frame"
+ring("Frame", 0.72, 0.05, 0.11, 0.09, 0.125, LID, steps=12)
+ring("FrameLine", 0.66, 0.035, 0.004, 0.1248, 0.1262, GOLD)
+
+# The die: a floorplan of blocks around a lit core.
+LAYER = "Die"
+slab("Die", 0.44, 0.44, 0.012, 0.096, 0.114, SILICON, 0.002)
+for x, y, w, d, mat in (
+    (0, 0, 0.13, 0.13, GLOW), (-0.145, 0.145, 0.12, 0.12, ETCH), (0.0, 0.155, 0.13, 0.10, SILICON), (0.145, 0.145, 0.12, 0.12, ETCH),
+    (-0.15, 0.0, 0.11, 0.13, SILICON), (0.15, 0.0, 0.11, 0.13, SILICON), (-0.145, -0.145, 0.12, 0.12, ETCH), (0.0, -0.155, 0.13, 0.10, SILICON), (0.145, -0.145, 0.12, 0.12, ETCH),
+):
+    slab("Block", w, d, 0.006, 0.113, 0.1165, mat, at=(x, y), steps=2)
+    if mat is SILICON:
+        for i in range(5):
+            slab("Row", w * 0.8, 0.005, 0.0024, 0.116, 0.1175, GOLD, at=(x, y + (i - 2) * d * 0.17), steps=1)
+    if mat is ETCH:
+        for i in range(3):
+            for j in range(3):
+                slab("Cell", 0.028, 0.028, 0.003, 0.116, 0.1175, SILICON, at=(x + (i - 1) * 0.036, y + (j - 1) * 0.036), steps=1)
+
+LAYER = "Lid"
 slab("LidTop", 0.62, 0.62, 0.045, 0.12, 0.185, LID, 0.018, segments=4, steps=12)
 ring("LidLine", 0.52, 0.03, 0.0035, 0.184, 0.1862, ETCH)
 
@@ -111,6 +143,7 @@ bpy.data.objects.remove(label)
 add("Name", [(v.co.x, v.co.y - 0.185, v.co.z + 0.185) for v in mesh.vertices], [tuple(p.vertices) for p in mesh.polygons], ETCH)
 slab("Pin1", 0.03, 0.03, 0.0149, 0.183, 0.1862, ETCH, at=(-0.215, -0.215), steps=8)
 
+LAYER = "Leads"
 # Gull-wing leads: a side profile extruded to the lead width, repeated on four sides.
 prof = [(0.485, 0.066), (0.535, 0.066), (0.560, 0.016), (0.605, 0.016), (0.605, 0.0), (0.550, 0.0), (0.525, 0.050), (0.485, 0.050)]
 verts, faces = [], []
@@ -127,6 +160,7 @@ for side in range(4):
         faces += [(base + (q + 1) % n, base + q, base + n + q, base + n + (q + 1) % n) for q in range(n)]
 add("Leads", verts, faces, GOLD, 0.0035, 1)
 
+LAYER = "Base"
 # Decoupling capacitors between the ring and the substrate edge.
 for i in range(5):
     o = (i - 2) * 0.15
@@ -148,10 +182,10 @@ for i in range(count):
     for x, y in ((o, 0.415), (o, -0.415), (0.415, o), (-0.415, o)):
         slab("Via", 0.011, 0.011, 0.0054, 0.0895, 0.0912, GOLD, at=(x, y), steps=3)
 
-# Join per material so the page draws one mesh per material.
+# One object per layer; the exporter splits it into one primitive per material.
 bpy.context.view_layer.update()
-for mat in (BOARD, LID, GOLD, PART, CAP_END, ETCH, GLOW):
-    obs = [o for o in bpy.context.scene.objects if o.type == "MESH" and o.data.materials[0] == mat]
+for layer in ("Lid", "Die", "Frame", "Base", "Leads"):
+    obs = [o for o in bpy.context.scene.objects if o.type == "MESH" and o["layer"] == layer]
     for o in obs:
         with bpy.context.temp_override(object=o, active_object=o, selected_objects=[o]):
             for m in list(o.modifiers):
@@ -159,7 +193,7 @@ for mat in (BOARD, LID, GOLD, PART, CAP_END, ETCH, GLOW):
     if len(obs) > 1:
         with bpy.context.temp_override(object=obs[0], active_object=obs[0], selected_objects=obs, selected_editable_objects=obs):
             bpy.ops.object.join()
-    obs[0].name = obs[0].data.name = mat.name
+    obs[0].name = obs[0].data.name = layer
 
 for o in bpy.context.scene.objects:
     o.select_set(True)

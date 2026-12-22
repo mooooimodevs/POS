@@ -71,6 +71,7 @@ const DESKTOP: Layout = {
   strandGap: 14,
   cable: 3.6,
   closeup: { look: [-0.5, 0.04, 0.06], azim: -38 },
+  apart: { gap: 1.15, span: 2.3, pan: 0, labels: "both" },
   bubble: [600, 222],
   bubbleW: 360,
   sources: [
@@ -97,6 +98,7 @@ const PHONE: Layout = {
   strandGap: 7,
   cable: 2,
   closeup: { look: [-0.06, 0.04, 0.5], azim: 34 },
+  apart: { gap: 1.9, span: 2.75, pan: 0.2, labels: "right" },
   bubble: [180, 178],
   bubbleW: 270,
   sources: (["gudang", "dapur", "manajer", "purchasing", "supplier"] as const).map((id, i) => {
