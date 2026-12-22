@@ -17,11 +17,18 @@ const KEYS: [string, string][] = [
   ["Klik / J", "Serang"],
   ["Spasi", "Lompat, tekan lagi di udara untuk melayang"],
   ["Shift", "Lari"],
-  ["E / Q", "Wok Api / Hujan Cabai"],
+  ["E / Q", "Jurus / ulti"],
+  ["1 / 2 / 3", "Ganti karakter"],
   ["F", "Ambil dan masak"],
   ["Esc", "Jeda"],
 ];
-const EMPTY: Hud = { hp: 100, energy: 0, skill: 0, burst: 0, found: [], target: "Telur", sealed: false, prompt: "", toast: "", boss: 0, won: 0 };
+/** Order matches `Hud.who`. Short labels fit the touch buttons. */
+const HEROES = [
+  { name: "Koki", skill: "Wok Api", burst: "Hujan Cabai", skillShort: "Api", burstShort: "Cabai", tint: "#d9480f", action: "hero1" },
+  { name: "Candra", skill: "Sinar Bulan", burst: "Bulan Jatuh", skillShort: "Sinar", burstShort: "Bulan", tint: "#2f62c9", action: "hero2" },
+  { name: "Kelam", skill: "Murka Kelam", burst: "Belah Cakrawala", skillShort: "Murka", burstShort: "Belah", tint: "#6d28d9", action: "hero3" },
+] as const;
+const EMPTY: Hud = { hp: [100, 100, 100], frozen: [0, 0, 0], out: [0, 0, 0], who: 0, energy: 0, skill: 0, burst: 0, found: [], target: "Telur", sealed: false, prompt: "", toast: "", boss: 0, bossName: "", won: 0 };
 const PANEL = "rounded-lg bg-[#0b1220]/75 text-white";
 
 type Phase = "loading" | "ready" | "play" | "pause" | "error";
@@ -138,6 +145,8 @@ export function GameClient() {
 
   const press = (action: Action) => engine.current?.press(action);
   const playing = phase === "play" && !won;
+  const hero = HEROES[hud.who] ?? HEROES[0];
+  const hp = hud.hp[hud.who] ?? 0;
   const goal = BAHAN.find((b) => b.item === hud.target);
 
   return (
@@ -145,8 +154,9 @@ export function GameClient() {
       <h1 className="sr-only">Pulau Rempah</h1>
       <div ref={host} className="absolute inset-0" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onEnd} onPointerCancel={onEnd} onContextMenu={(e) => e.preventDefault()} />
 
-      <div className={`pointer-events-none absolute inset-0 ${playing ? "" : "invisible"}`}>
+      <div className={`pointer-events-none absolute inset-0 data-ult:[&>*:not(:first-child)]:opacity-0! ${playing ? "" : "invisible"}`}>
         <div ref={numbers} className="absolute inset-0 overflow-hidden" />
+        <div className={`absolute inset-0 transition-opacity duration-300 ${(hud.frozen[hud.who] ?? 0) > 0 ? "" : "opacity-0"}`} style={{ background: "radial-gradient(ellipse at center, transparent 45%, rgba(190,232,255,.55) 78%, rgba(235,249,255,.95) 100%)" }} />
         <div ref={marker} className="absolute top-0 left-0 flex flex-col items-center gap-1 text-[13px] font-semibold opacity-0">
           <span className="size-3 rotate-45 border-2 border-white bg-[#f0a020]" />
           <span className="rounded bg-[#0b1220]/75 px-1.5 tabular-nums" />
@@ -162,7 +172,7 @@ export function GameClient() {
             <canvas ref={map} width={220} height={220} className="aspect-square w-full rounded-full border-2 border-white/90" aria-label="Peta sekitar" />
             {touch && (
               <div className="mt-2">
-                <Health hp={hud.hp} />
+                <Health hp={hp} />
               </div>
             )}
           </div>
@@ -184,21 +194,21 @@ export function GameClient() {
         </div>
 
         {hud.boss > 0 && (
-          <div className="absolute top-32 left-1/2 w-[min(420px,70vw)] -translate-x-1/2 text-center md:top-6">
-            <p className="text-[15px] font-semibold [text-shadow:0_1px_3px_#0b1220]">Raja Slime</p>
+          <div className="absolute top-36 left-3 w-[calc(100vw-168px)] text-center md:top-6 md:left-1/2 md:w-[min(420px,70vw)] md:-translate-x-1/2">
+            <p className="text-[15px] font-semibold [text-shadow:0_1px_3px_#0b1220]">{hud.bossName}</p>
             <div className="mt-1 h-2 overflow-hidden rounded bg-[#0b1220]/70">
               <div className="h-full bg-[#ff5a4d]" style={{ width: `${hud.boss * 100}%` }} />
             </div>
           </div>
         )}
 
-        <p role="status" className={`absolute top-[27%] left-1/2 w-max max-w-[86vw] -translate-x-1/2 text-center transition-opacity ${hud.toast ? `${PANEL} px-4 py-2 text-[15px] font-semibold` : "opacity-0"}`}>
+        <p role="status" className={`absolute top-[304px] left-1/2 w-max max-w-[86vw] md:top-[27%] -translate-x-1/2 text-center transition-opacity ${hud.toast ? `${PANEL} px-4 py-2 text-[15px] font-semibold` : "opacity-0"}`}>
           {hud.toast}
         </p>
 
         {!touch && (
           <div className="absolute bottom-4 left-1/2 w-[min(320px,36vw)] -translate-x-1/2">
-            <Health hp={hud.hp} />
+            <Health hp={hp} />
           </div>
         )}
 
@@ -213,21 +223,49 @@ export function GameClient() {
           <>
             <Joystick onChange={(x, y) => engine.current?.stick(x, y)} />
             <div className="absolute right-4 bottom-[max(28px,env(safe-area-inset-bottom))] grid grid-cols-2 items-end justify-items-end gap-2.5">
-              <Skill label="Cabai" wait={hud.burst} fill={hud.energy} onPress={() => press("burst")} />
-              <Skill label="Api" wait={hud.skill} fill={100} onPress={() => press("skill")} />
+              <Skill label={hero.burstShort} tint={hero.tint} wait={hud.burst} fill={hud.energy} onPress={() => press("burst")} />
+              <Skill label={hero.skillShort} tint={hero.tint} wait={hud.skill} fill={100} onPress={() => press("skill")} />
               <Pad onPress={() => press("jump")} className="size-16 bg-[#0b1220]/65">Lompat</Pad>
               <Pad onPress={() => press("attack")} className="size-20 bg-[#c2410c]">Serang</Pad>
             </div>
           </>
         ) : (
           <div className="absolute right-5 bottom-5 flex gap-3">
-            <Skill label="Wok Api" hotkey="E" wait={hud.skill} fill={100} onPress={() => press("skill")} />
-            <Skill label="Hujan Cabai" hotkey="Q" wait={hud.burst} fill={hud.energy} onPress={() => press("burst")} />
+            <Skill label={hero.skill} tint={hero.tint} hotkey="E" wait={hud.skill} fill={100} onPress={() => press("skill")} />
+            <Skill label={hero.burst} tint={hero.tint} hotkey="Q" wait={hud.burst} fill={hud.energy} onPress={() => press("burst")} />
           </div>
         )}
         <button type="button" onClick={() => setPhase("pause")} className={`${PANEL} pointer-events-auto absolute top-[max(12px,env(safe-area-inset-top))] right-3 min-h-11 px-3 text-[14px] font-semibold md:right-5`}>
           Jeda
         </button>
+        <div role="group" aria-label="Karakter" className="absolute top-[calc(max(12px,env(safe-area-inset-top))+132px)] right-3 flex flex-col items-stretch gap-1.5 md:top-[calc(max(12px,env(safe-area-inset-top))+56px)] md:right-5">
+          {HEROES.map((h, i) => {
+            const on = hud.who === i;
+            const life = hud.hp[i] ?? 0;
+            const note = life <= 0 ? "Pingsan" : hud.frozen[i] ? `Beku ${hud.frozen[i]}` : hud.out[i] ? `Kembali ${hud.out[i]}` : "";
+            return (
+              <button
+                key={h.name}
+                type="button"
+                aria-pressed={on}
+                onPointerDown={() => press(h.action)}
+                onClick={(e) => {
+                  if (e.detail === 0) press(h.action);
+                }}
+                className={`pointer-events-auto relative flex min-h-11 w-[128px] touch-none items-center overflow-hidden gap-2 rounded-lg border-2 px-3 text-[14px] font-semibold ${on ? "border-white bg-[#0b1220]/90 text-white" : "border-transparent bg-[#0b1220]/60 text-white/80"}`}
+              >
+                <span className="grid size-6 place-items-center rounded text-[13px] text-white tabular-nums" style={{ background: h.tint }}>
+                  {i + 1}
+                </span>
+                <span className={note ? "text-[13px] text-white/75" : ""}>{note || h.name}</span>
+                {note && <span className="sr-only">{h.name}</span>}
+                <span className="absolute inset-x-0 bottom-0 h-1 bg-white/20">
+                  <span className={`block h-full ${life > 30 ? "bg-[#7ed957]" : "bg-[#ff5a4d]"}`} style={{ width: `${life}%` }} />
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {!playing && (
@@ -243,6 +281,7 @@ export function GameClient() {
                   ? "Perangkat atau koneksi ini gagal memuat grafis 3D. Coba lagi, atau pakai browser lain."
                   : "Dapur kehabisan bahan. Jelajahi pulau, kumpulkan telur, cabai, bawang, beras, dan kecap, lalu masak nasi goreng."}
             </p>
+            {(phase === "ready" || phase === "pause") && !won && <p className="mt-2 text-[15px] leading-6 text-white/85">Naga Es tidur di pulau salju, barat laut. Titik biru muda di peta.</p>}
             {(phase === "ready" || phase === "pause") && !won && (
               touch ? (
                 <p className="mt-4 text-[15px] leading-6 text-white/85">Geser tuas kiri untuk bergerak, dorong penuh untuk lari. Geser layar kanan untuk melihat. Tekan Lompat dua kali untuk melayang.</p>
@@ -304,7 +343,7 @@ function Pad({ onPress, className, children }: { onPress: () => void; className:
   );
 }
 
-function Skill({ label, hotkey, wait, fill, onPress }: { label: string; hotkey?: string; wait: number; fill: number; onPress: () => void }) {
+function Skill({ label, tint, hotkey, wait, fill, onPress }: { label: string; tint: string; hotkey?: string; wait: number; fill: number; onPress: () => void }) {
   const ready = wait === 0 && fill >= 100;
   return (
     <div className="flex flex-col items-center gap-1">
@@ -314,7 +353,7 @@ function Skill({ label, hotkey, wait, fill, onPress }: { label: string; hotkey?:
         onPointerDown={onPress}
         className={`pointer-events-auto relative size-16 touch-none overflow-hidden rounded-full border-2 bg-[#0b1220]/75 text-[17px] font-bold ${ready ? "border-[#ffb52e]" : "border-white/40"}`}
       >
-        <span className="absolute inset-x-0 bottom-0 bg-[#d9480f]" style={{ height: `${wait ? 0 : fill}%` }} />
+        <span className="absolute inset-x-0 bottom-0" style={{ height: `${wait ? 0 : fill}%`, background: tint }} />
         <span className="relative tabular-nums">{wait || hotkey || label}</span>
       </button>
       {hotkey && <span className="text-[13px] font-semibold [text-shadow:0_1px_3px_#0b1220]">{label}</span>}

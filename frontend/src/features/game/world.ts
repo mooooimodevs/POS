@@ -19,6 +19,9 @@ export const PLACES = {
   Kecap: [-10, -45],
 } as const;
 
+/** The ice dragon's frozen isle, off the northwest shore. */
+export const ARENA = { x: -86, z: -74, r: 18 };
+
 const hash = (x: number, y: number) => {
   const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
   return s - Math.floor(s);
@@ -40,7 +43,28 @@ function mesa(x: number, z: number, cx: number, cz: number, radius: number, heig
   return (1 - step(d, radius, radius + 5)) * height;
 }
 
+/** Distance to the arena, and sideways distance to the causeway that joins it to the shore. */
+function toArena(x: number, z: number) {
+  const far = Math.hypot(ARENA.x, ARENA.z);
+  const ux = -ARENA.x / far;
+  const uz = -ARENA.z / far;
+  const along = (x - ARENA.x) * ux + (z - ARENA.z) * uz;
+  const across = Math.abs((x - ARENA.x) * uz - (z - ARENA.z) * ux);
+  return { ring: Math.hypot(x - ARENA.x, z - ARENA.z), path: along > 0 && along < 50 ? across : 99, along };
+}
+/** Snow cover, 0..1. */
+function frost(x: number, z: number) {
+  const { ring, path, along } = toArena(x, z);
+  const n = noise(x * 0.2, z * 0.2) * 1.5;
+  return Math.max(1 - step(ring + n, ARENA.r + 1, ARENA.r + 6), (1 - step(path + n, 3.5, 6)) * (1 - step(along, 30, 46)));
+}
 function shape(x: number, z: number) {
+  const { ring, path } = toArena(x, z);
+  const n = noise(x * 0.15 + 3, z * 0.15) * 1.6;
+  return Math.max(island(x, z), -7 + 9.7 * (1 - step(ring + n, ARENA.r + 1, ARENA.r + 7)), -7 + 8.4 * (1 - step(path + n * 0.6, 3, 8)));
+}
+
+function island(x: number, z: number) {
   const r = Math.hypot(x, z);
   const edge = 92 + noise(x * 0.028 + 7, z * 0.028) * 11;
   const land = 1 - step(r, edge - 26, edge);
@@ -63,6 +87,13 @@ export type World = {
   map: HTMLCanvasElement;
   update: (time: number, focus: THREE.Vector3) => void;
   setGrass: (share: number) => void;
+  /** The cut left by Belah Cakrawala: where it starts, its heading, how long and how wide it is. */
+  rift: { uRiftAt: { value: THREE.Vector2 }; uRiftDir: { value: THREE.Vector2 }; uRiftFar: { value: number }; uRiftWide: { value: number } };
+  riftGlsl: string;
+  /** Take the trees along the cut out of the way, or put them back. */
+  part: (at: THREE.Vector3 | null, dir: THREE.Vector3) => void;
+  /** 0 is day, 1 is a starry night. */
+  setNight: (dark: number) => void;
 };
 
 export const toonRamp = (() => {
@@ -79,6 +110,22 @@ export const toonRamp = (() => {
 
 export const SUN = new THREE.Vector3(-0.55, 0.72, 0.42).normalize();
 const HORIZON = "#cfe9f5";
+const HORIZON_NIGHT = "#1b2c5c";
+
+/** Positive inside the cut; the edge wanders so it reads as torn ground. */
+const RIFT_GLSL = /* glsl */ `
+  uniform vec2 uRiftAt, uRiftDir; uniform float uRiftFar, uRiftWide;
+  float riftHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float riftNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(riftHash(i), riftHash(i + vec2(1, 0)), f.x), mix(riftHash(i + vec2(0, 1)), riftHash(i + vec2(1, 1)), f.x), f.y); }
+  float rift(vec2 p) {
+    if (uRiftWide <= 0.0) return -9.0;
+    vec2 d = p - uRiftAt; float along = dot(d, uRiftDir), across = dot(d, vec2(uRiftDir.y, -uRiftDir.x));
+    if (along < 0.0 || along > uRiftFar) return -9.0;
+    across += (riftNoise(vec2(along * 0.45, 3.0)) - 0.5) * 1.7 + abs(fract(along * 0.31) - 0.5) * 0.7 - 0.17;
+    float w = uRiftWide * (0.6 + riftNoise(vec2(along * 0.8, 9.0)) * 0.8 + along * 0.012) * smoothstep(0.0, 5.0, along) * (1.0 - smoothstep(uRiftFar * 0.7, uRiftFar, along) * 0.9);
+    return min(w, 3.4) - abs(across);
+  }`;
 
 export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: number): World {
   const W = N + 1;
@@ -115,8 +162,8 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
   const tint = new Uint8Array(W * W * 4);
   const grad = new THREE.Vector2();
   const c = new THREE.Color();
-  const tones = ["#79b84a", "#a3cc55", "#eed9a0", "#8d8a86", "#a89f92", "#5f9e4a"].map((t) => new THREE.Color(t));
-  const [grass, grassDry, sand, rock, rockLight, grassDeep] = tones as [THREE.Color, THREE.Color, THREE.Color, THREE.Color, THREE.Color, THREE.Color];
+  const tones = ["#79b84a", "#a3cc55", "#eed9a0", "#8d8a86", "#a89f92", "#5f9e4a", "#eaf5fc"].map((t) => new THREE.Color(t));
+  const [grass, grassDry, sand, rock, rockLight, grassDeep, white] = tones as [THREE.Color, THREE.Color, THREE.Color, THREE.Color, THREE.Color, THREE.Color, THREE.Color];
   const rockTone = new THREE.Color();
   for (let j = 0; j < W; j++)
     for (let i = 0; i < W; i++) {
@@ -134,9 +181,11 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
       c.lerp(rockTone, cliff);
       const path = 1 - step(Math.hypot(x, z - 52), 3, 5.5);
       c.lerp(sand, path * 0.8);
+      const ice = frost(x, z);
+      c.lerp(white, ice * 0.95);
       pos.set([x, h, z], k * 3);
       col.set([c.r, c.g, c.b], k * 3);
-      info.set([h, (1 - beach) * (1 - cliff) * (1 - path), 0, 0], k * 4);
+      info.set([h, (1 - beach) * (1 - cliff) * (1 - path) * (1 - step(ice, 0, 0.4)), 0, 0], k * 4);
       const hex = c.getHex();
       tint.set([hex >> 16, (hex >> 8) & 255, hex & 255, 255], k * 4);
     }
@@ -151,8 +200,10 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
   ground.setAttribute("color", new THREE.BufferAttribute(col, 3));
   ground.setIndex(new THREE.BufferAttribute(index, 1));
   ground.computeVertexNormals();
+  const rift: World["rift"] = { uRiftAt: { value: new THREE.Vector2() }, uRiftDir: { value: new THREE.Vector2(0, 1) }, uRiftFar: { value: 0 }, uRiftWide: { value: 0 } };
   const landMat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toonRamp() });
   landMat.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, rift);
     // Painted rock layers on the cliffs, soft mottling on the grass.
     s.vertexShader = s.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vAt; varying float vUp;")
@@ -161,7 +212,7 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
       .replace(
         "#include <common>",
         `#include <common>
-        varying vec3 vAt; varying float vUp;
+        varying vec3 vAt; varying float vUp;${RIFT_GLSL}
         float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }`,
@@ -169,6 +220,9 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
+        float torn = rift(vAt.xz);
+        if (torn > 0.0) discard;
+        diffuseColor.rgb *= 1.0 - 0.7 * smoothstep(-1.1, 0.0, torn);
         float wall = smoothstep(0.80, 0.66, vUp);
         float along = vAt.x * 0.8 + vAt.z * 0.6, across = vAt.z * 0.8 - vAt.x * 0.6;
         vec2 face = vec2(along + across * 0.7, vAt.y);
@@ -190,7 +244,7 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
   tintMap.minFilter = tintMap.magFilter = THREE.LinearFilter;
   tintMap.needsUpdate = true;
 
-  const shared = { uTime: { value: 0 }, uFocus: { value: new THREE.Vector3() }, uInfo: { value: infoMap }, uTint: { value: tintMap } };
+  const shared = { uTime: { value: 0 }, uNight: { value: 0 }, uFocus: { value: new THREE.Vector3() }, uInfo: { value: infoMap }, uTint: { value: tintMap } };
   const SAMPLE = /* glsl */ `
     uniform sampler2D uInfo;
     vec4 info(vec2 p) {
@@ -212,9 +266,9 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
   blade.instanceCount = blades;
   const grassMat = new THREE.MeshToonMaterial({ gradientMap: toonRamp(), side: THREE.DoubleSide });
   grassMat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, shared);
+    Object.assign(s.uniforms, shared, rift);
     s.vertexShader = s.vertexShader
-      .replace("#include <common>", `#include <common>\nattribute vec4 aSeed; varying vec3 vBlade; uniform float uTime; uniform vec3 uFocus; uniform sampler2D uTint;${SAMPLE}`)
+      .replace("#include <common>", `#include <common>\nattribute vec4 aSeed; varying vec3 vBlade; uniform float uTime; uniform vec3 uFocus; uniform sampler2D uTint;${SAMPLE}${RIFT_GLSL}`)
       .replace(
         "#include <begin_vertex>",
         /* glsl */ `
@@ -222,7 +276,7 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
         vec2 root = uFocus.xz + rel;
         vec4 g = info(root);
         float far = smoothstep(${(PATCH / 2).toFixed(1)}, ${(PATCH / 2 - 7).toFixed(1)}, length(rel));
-        float size = aSeed.w * far * smoothstep(0.55, 0.95, g.y) * 0.62;
+        float size = aSeed.w * far * smoothstep(0.55, 0.95, g.y) * 0.62 * (1.0 - smoothstep(-0.7, -0.2, rift(root)));
         vec2 dir = vec2(cos(aSeed.z), sin(aSeed.z));
         float gust = sin(root.x * 0.35 + root.y * 0.22 + uTime * 1.9) * 0.5 + sin(root.x * 1.3 + uTime * 3.1) * 0.18 + 0.35;
         vec2 away = rel / max(length(rel), 0.001) * smoothstep(1.1, 0.2, length(rel)) * smoothstep(1.5, 0.3, abs(uFocus.y - g.x)) * 0.9;
@@ -247,10 +301,10 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
     new THREE.CircleGeometry(700, 48).rotateX(-Math.PI / 2),
     new THREE.ShaderMaterial({
       transparent: true,
-      uniforms: { ...shared, uFog: { value: new THREE.Color(HORIZON) }, uSun: { value: SUN } },
+      uniforms: { ...shared, ...rift, uFog: { value: new THREE.Color(HORIZON) }, uSun: { value: SUN } },
       vertexShader: `varying vec3 vPos; void main() { vPos = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vPos, 1.0); }`,
       fragmentShader: /* glsl */ `
-        varying vec3 vPos; uniform float uTime; uniform vec3 uFog, uSun;${SAMPLE}
+        varying vec3 vPos; uniform float uTime, uNight; uniform vec3 uFog, uSun;${SAMPLE}${RIFT_GLSL}
         float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float cells(vec2 p) {
           vec2 i = floor(p), f = fract(p); float d = 1.0;
@@ -261,8 +315,12 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
           return d;
         }
         void main() {
+          float torn = rift(vPos.xz);
+          if (torn > 0.0) discard;
           bool open = max(abs(vPos.x), abs(vPos.z)) > ${(HALF - 1).toFixed(1)};
           float depth = open ? 7.0 : -info(vPos.xz).x;
+          // the sheet of water that lies under the land must not show through the cut
+          if (torn > -5.0 && depth < 0.0) discard;
           float dist = length(cameraPosition - vPos);
           vec3 view = (cameraPosition - vPos) / dist;
           vec3 color = mix(vec3(0.10, 0.66, 0.70), vec3(0.015, 0.20, 0.47), smoothstep(0.2, 6.0, depth));
@@ -273,6 +331,8 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
           float wash = sin(depth * 5.0 - uTime * 1.6 + c * 1.5) * 0.5 + 0.5;
           float foam = smoothstep(0.32, 0.12, depth) + smoothstep(1.1, 0.2, depth) * smoothstep(0.80, 0.95, wash);
           color = mix(color, vec3(1.0), clamp(foam, 0.0, 1.0) * 0.85);
+          color = mix(color, vec3(1.0), smoothstep(-1.6, -0.1, torn) * 0.8);
+          color *= mix(vec3(1.0), vec3(0.20, 0.27, 0.48), uNight);
           color = mix(color, uFog, smoothstep(120.0, 480.0, dist));
           gl_FragColor = vec4(color, open ? 1.0 : clamp(0.55 + depth * 0.16 + foam, 0.0, 0.97));
           #include <colorspace_fragment>
@@ -287,10 +347,10 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
     new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
-      uniforms: { uTime: shared.uTime, uFog: { value: new THREE.Color(HORIZON) }, uSun: { value: SUN } },
+      uniforms: { uTime: shared.uTime, uNight: shared.uNight, uFog: { value: new THREE.Color(HORIZON) }, uSun: { value: SUN } },
       vertexShader: `varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: /* glsl */ `
-        varying vec3 vDir; uniform float uTime; uniform vec3 uFog, uSun;
+        varying vec3 vDir; uniform float uTime, uNight; uniform vec3 uFog, uSun;
         float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
@@ -306,6 +366,14 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
           float cloud = smoothstep(0.52, 0.60, n) * smoothstep(0.03, 0.18, up);
           float lit = smoothstep(-0.03, 0.07, n - puff(p + uSun.xz * 0.16));
           color = mix(color, mix(vec3(0.66, 0.79, 0.92), vec3(1.0), lit), cloud * 0.92);
+          if (uNight > 0.0) {
+            vec3 dark = mix(vec3(0.030, 0.065, 0.20), vec3(0.004, 0.010, 0.050), smoothstep(0.0, 0.6, up));
+            dark += vec3(0.05, 0.09, 0.22) * smoothstep(0.45, 0.8, puff(d.xz * 2.0 + d.y * 3.0)) * smoothstep(0.0, 0.3, up);
+            vec2 g = vec2(atan(d.z, d.x) * 34.0, d.y * 48.0), o = fract(g) - 0.5;
+            float r = h2(floor(g));
+            dark += vec3(0.85, 0.92, 1.0) * step(0.80, r) * smoothstep(0.02 + 0.14 * fract(r * 37.0), 0.0, length(o)) * smoothstep(0.02, 0.2, up) * (0.7 + 0.3 * sin(uTime * 3.0 + r * 90.0));
+            color = mix(color, dark, uNight);
+          }
           gl_FragColor = vec4(color, 1.0);
           #include <colorspace_fragment>
         }`,
@@ -314,10 +382,14 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
   sky.renderOrder = -1;
   sky.frustumCulled = false;
   scene.add(sky);
-  scene.fog = new THREE.Fog(HORIZON, 70, 330);
+  const fog = new THREE.Fog(HORIZON, 70, 330);
+  scene.fog = fog;
+  const day = new THREE.Color(HORIZON);
+  const dusk = new THREE.Color(HORIZON_NIGHT);
 
   // ---- trees, rocks, ruins
   const solids: Solid[] = [];
+  const planted: { mesh: THREE.InstancedMesh; spots: THREE.Matrix4[] }[] = [];
   let seed = 3;
   const rnd = () => hash(seed++, 9.7);
   const scatter = (name: string, count: number, place: () => [number, number, number] | null, radius: number, tall: number) => {
@@ -339,6 +411,7 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
       mesh.castShadow = mesh.receiveShadow = true;
       mesh.frustumCulled = false;
       scene.add(mesh);
+      planted.push({ mesh, spots });
     });
   };
   const clear = (x: number, z: number, gap: number) => Object.values(PLACES).every(([a, b]) => Math.hypot(x - a, z - b) > gap);
@@ -350,6 +423,8 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
   const wild = (gap: number, least: number, steep: number, small: number, big: number) => (): [number, number, number] | null => {
     const x = (rnd() - 0.5) * 230;
     const z = (rnd() - 0.5) * 210;
+    // the dragon's ice stays bare
+    if (frost(x, z) > 0 && island(x, z) <= least) return null;
     return height(x, z) > least && slope(x, z, grad) < steep && clear(x, z, gap) ? [x, z, small + rnd() * (big - small)] : null;
   };
   scatter("TreeA", 95, wild(9, 1.6, 0.6, 0.8, 1.35), 0.32, 3.4);
@@ -381,6 +456,26 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
     map,
     setGrass: (share) => {
       blade.instanceCount = Math.round(blades * share);
+    },
+    rift,
+    riftGlsl: RIFT_GLSL,
+    part: (at, dir) => {
+      const gone = new THREE.Matrix4().makeScale(0, 0, 0);
+      for (const { mesh, spots } of planted) {
+        spots.forEach((m, i) => {
+          const dx = (m.elements[12] ?? 0) - (at?.x ?? 0);
+          const dz = (m.elements[14] ?? 0) - (at?.z ?? 0);
+          const along = dx * dir.x + dz * dir.z;
+          const hit = at && along > -1 && Math.abs(dx * dir.z - dz * dir.x) < 2.6 + along * 0.02;
+          mesh.setMatrixAt(i, hit ? gone : m);
+        });
+        mesh.instanceMatrix.needsUpdate = true;
+      }
+    },
+    setNight: (dark) => {
+      shared.uNight.value = dark;
+      fog.color.lerpColors(day, dusk, dark);
+      sea.material.uniforms.uFog!.value.copy(fog.color);
     },
     update: (time, focus) => {
       shared.uTime.value = time;
