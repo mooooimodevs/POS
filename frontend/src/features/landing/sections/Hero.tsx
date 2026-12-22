@@ -27,6 +27,7 @@ export function Hero() {
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link href="/masuk#akun-demo" className="lv-btn lv-btn-primary lv-btn-arrow"><ArrowLabel>Coba akun demo</ArrowLabel></Link>
           <a href="#demo" className="lv-btn lv-btn-ghost">Lihat alurnya</a>
+          <Link href="/game" className="lv-btn lv-btn-ghost">Main game</Link>
         </div>
       </div>
 

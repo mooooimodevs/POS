@@ -65,6 +65,9 @@ export function Nav() {
             ))}
           </ul>
           <div className="flex items-center gap-2">
+            <Link href="/game" className="lv-btn lv-btn-ghost hidden md:inline-flex">
+              Main game
+            </Link>
             <Link href="/masuk" className="lv-btn lv-btn-ghost hidden sm:inline-flex">
               Masuk
             </Link>
@@ -96,6 +99,9 @@ export function Nav() {
               </li>
             ))}
           </ul>
+          <Link href="/game" className="lv-btn lv-btn-ghost mb-2 w-full md:hidden">
+            Main game
+          </Link>
           <Link href="/masuk" className="lv-btn lv-btn-ghost w-full sm:hidden">
             Masuk
           </Link>
