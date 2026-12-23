@@ -1,6 +1,8 @@
 @import "tailwindcss";
-@import "../features/landing/styles/landing.css";
-@import "../styles/app.css";
+
+@theme inline {
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans Variable", system-ui, sans-serif;
+}
 
 @layer base {
   /* R-39: one pointer rule for every enabled control. */

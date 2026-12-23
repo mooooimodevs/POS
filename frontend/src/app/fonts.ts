@@ -18,12 +18,3 @@ export const outfit = localFont({
   display: "swap",
   adjustFontFallback: "Arial",
 });
-
-// Inter Tight: the landing H1 only, at 300.
-export const interTight = localFont({
-  src: "../../node_modules/@fontsource-variable/inter-tight/files/inter-tight-latin-wght-normal.woff2",
-  variable: "--font-inter-tight",
-  weight: "100 900",
-  display: "swap",
-  adjustFontFallback: "Arial",
-});

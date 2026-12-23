@@ -1,7 +1,9 @@
 import * as THREE from "three";
 
 /** Seconds the world holds still while the hero calls the chilies down. */
-export const CINE = 1.5;
+export const CINE = 1.95;
+/** The same scene in shares of its length: up from the crouch, blade starts down, feet hit the ground. */
+export const LEAP = { coil: 0.26, high: 0.5, slam: 0.76, hit: 0.84 };
 const DROPS = 12;
 const FALL = 0.5;
 
@@ -168,8 +170,8 @@ export function createUltimate(scene: THREE.Scene, chili: THREE.Object3D, height
       dome.visible = pillar.visible = seal.visible = on;
       dome.material.uniforms.uA!.value = THREE.MathUtils.smoothstep(t, 0, 0.12);
       seal.material.uniforms.uA!.value = THREE.MathUtils.smoothstep(t, 0.04, 0.4);
-      pillar.material.uniforms.uA!.value = THREE.MathUtils.smoothstep(t, 0.34, 0.5);
-      const k = THREE.MathUtils.smootherstep(t, 0.32, 0.6);
+      pillar.material.uniforms.uA!.value = THREE.MathUtils.smoothstep(t, LEAP.coil, 0.42);
+      const k = THREE.MathUtils.smootherstep(t, LEAP.coil, LEAP.high);
       pillar.scale.set(1.5 - k * 0.5, 0.2 + k * 0.8, 1.5 - k * 0.5);
     },
     /** Send the rain: small chilies on `spots`, then one giant chili on `last`. They fall in from beyond, seen along `yaw`. */

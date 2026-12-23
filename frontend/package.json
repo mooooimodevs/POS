@@ -3,33 +3,25 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -p 3101",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -p 3101",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "analyze": "ANALYZE=true next build --webpack",
-    "test:db": "tsx scripts/test-db.ts",
-    "test:demo": "tsx scripts/test-demo-data.ts",
-    "seed:users": "tsx --env-file-if-exists=.env.local scripts/seed-users.ts"
+    "models": "node assets-src/compress.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/inter-tight": "^5.3.0",
     "@fontsource-variable/outfit": "^5.3.0",
     "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
-    "@supabase/ssr": "^0.12.7",
-    "@supabase/supabase-js": "^2.120.0",
-    "motion": "^14.14.0",
     "next": "^16.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "0.188.0"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.6.3",
-    "@eslint/eslintrc": "^3.3.7",
-    "@next/bundle-analyzer": "^16.4.6",
-    "@playwright/test": "^1.65.1",
+    "@gltf-transform/core": "4",
+    "@gltf-transform/extensions": "4",
+    "@gltf-transform/functions": "4",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
@@ -37,11 +29,8 @@
     "@types/three": "0.188.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.6",
-    "ffmpeg-static": "^5.3.0",
-    "lighthouse": "12.8.2",
-    "sharp": "^0.35.5",
+    "meshoptimizer": "^1.3.0",
     "tailwindcss": "^4.3.5",
-    "tsx": "^4.23.15",
     "typescript": "^5.9.3"
   }
 }

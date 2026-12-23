@@ -15,15 +15,15 @@ export const cold = (body: string, extra: Partial<THREE.ShaderMaterialParameters
 };
 const Z = new THREE.Vector3(0, 0, 1);
 
-/** Light arrows that bend a little toward their mark. */
-export function createArrows(scene: THREE.Scene, onFly: (from: THREE.Vector3, to: THREE.Vector3) => boolean) {
+/** Light arrows that bend a little toward their mark. `make` swaps the arrow for another shape flying along +Z. */
+export function createArrows(scene: THREE.Scene, onFly: (from: THREE.Vector3, to: THREE.Vector3) => boolean, make?: () => THREE.Group, speed = 32) {
   const geo = new THREE.CylinderGeometry(0.004, 0.05, 1.7, 8, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -0.75);
   const headGeo = new THREE.ConeGeometry(0.07, 0.3, 6).rotateX(Math.PI / 2);
   const tail = new THREE.MeshBasicMaterial({ color: "#8cc4ff", transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide });
   const tip = new THREE.MeshBasicMaterial({ color: "#f4faff" });
   const pool = Array.from({ length: 14 }, () => {
-    const node = new THREE.Group();
-    node.add(new THREE.Mesh(geo, tail), new THREE.Mesh(headGeo, tip));
+    const node = make?.() ?? new THREE.Group();
+    if (!make) node.add(new THREE.Mesh(geo, tail), new THREE.Mesh(headGeo, tip));
     node.visible = false;
     scene.add(node);
     return { node, v: new THREE.Vector3(), life: 0, mark: null as (() => THREE.Vector3 | null) | null };
@@ -35,8 +35,8 @@ export function createArrows(scene: THREE.Scene, onFly: (from: THREE.Vector3, to
       const a = pool.find((q) => q.life <= 0);
       if (!a) return;
       a.node.position.copy(from);
-      a.v.copy(dir).multiplyScalar(32);
-      a.life = 0.75;
+      a.v.copy(dir).multiplyScalar(speed);
+      a.life = 24 / speed;
       a.mark = mark;
       a.node.quaternion.setFromUnitVectors(Z, dir);
       a.node.visible = true;
@@ -46,7 +46,7 @@ export function createArrows(scene: THREE.Scene, onFly: (from: THREE.Vector3, to
         if (a.life <= 0) continue;
         a.life -= dt;
         const at = a.mark?.();
-        if (at) a.v.lerp(want.copy(at).sub(a.node.position).setLength(32), 1 - Math.exp(-dt * 9)).setLength(32);
+        if (at) a.v.lerp(want.copy(at).sub(a.node.position).setLength(speed), 1 - Math.exp(-dt * 9)).setLength(speed);
         old.copy(a.node.position);
         a.node.position.addScaledVector(a.v, dt);
         a.node.quaternion.setFromUnitVectors(Z, want.copy(a.v).normalize());
@@ -117,7 +117,7 @@ export function createLaser(scene: THREE.Scene) {
 }
 
 /** Bulan Jatuh: night falls, an arrow strikes the moon, and the moon comes down on `spot`. */
-export function createMoonfall(scene: THREE.Scene, height: (x: number, z: number) => number, onLand: (at: THREE.Vector3) => void) {
+export function createMoonfall(scene: THREE.Scene, height: (x: number, z: number) => number, solids: { x: number; z: number; r: number; top: number }[], onLand: (at: THREE.Vector3) => void) {
   const R = 9;
   const moon = new THREE.Mesh(
     new THREE.SphereGeometry(R, 64, 40),
@@ -237,7 +237,7 @@ export function createMoonfall(scene: THREE.Scene, height: (x: number, z: number
   const placeEye = (tall: boolean) => {
     // widest open view of the landing: high enough to clear hills between
     let best = Infinity;
-    for (const side of tall ? [0.3, -0.3, 0.6, -0.6] : [1, -1, 1.4, -1.4, 0.5, -0.5]) {
+    for (const side of tall ? [0.3, -0.3, 0.6, -0.6] : [1, -1, 1.4, -1.4, 0.5, -0.5, 1.8, -1.8]) {
       const back = tall ? 42 : 34;
       const a = ahead + Math.PI + side;
       for (const up of [7, 11, 16, 23]) {
@@ -246,12 +246,19 @@ export function createMoonfall(scene: THREE.Scene, height: (x: number, z: number
         const y = Math.max(spot.y + up, Math.max(height(x, z), 0) + 3.5);
         let clear = true;
         for (let k = 1; k < 12; k++) if (height(lerp(x, spot.x, k / 12), lerp(z, spot.z, k / 12)) + 1.5 > lerp(y, spot.y + 2, k / 12)) clear = false;
-        const cost = y - spot.y + (clear ? 0 : 100);
+        // trees close to the camera would cover the landing
+        let trees = 0;
+        for (const o of solids) {
+          const along = ((o.x - x) * (spot.x - x) + (o.z - z) * (spot.z - z)) / (back * back);
+          if (along < 0 || along > 0.8) continue;
+          if (Math.hypot(o.x - lerp(x, spot.x, along), o.z - lerp(z, spot.z, along)) < o.r + 2.4 + along * 3 && o.top + 2.5 > lerp(y, spot.y + 1, along)) trees++;
+        }
+        const cost = y - spot.y + (clear ? 0 : 100) + Math.min(trees, 5) * 9;
         if (cost < best) {
           best = cost;
           eye.set(x, y, z);
         }
-        if (clear) break;
+        if (clear && !trees) break;
       }
     }
   };
@@ -286,9 +293,9 @@ export function createMoonfall(scene: THREE.Scene, height: (x: number, z: number
       } else if (t < FALL.wide && !calm) {
         // over the shoulder, up at the moon
         const k = smootherstep((t - FALL.shot) / (FALL.wide - FALL.shot), 0, 1);
-        at.set(hero.x - Math.sin(ahead) * (3.4 + k * 0.5) + Math.cos(ahead) * 0.9, hero.y + 1, hero.z - Math.cos(ahead) * (3.4 + k * 0.5) - Math.sin(ahead) * 0.9);
+        at.set(hero.x - Math.sin(ahead) * (3.4 + k * 0.5) + Math.cos(ahead) * 0.9, hero.y + 1.25, hero.z - Math.cos(ahead) * (3.4 + k * 0.5) - Math.sin(ahead) * 0.9);
         tmp.copy(moon.position).sub(at).normalize();
-        look.copy(at).addScaledVector(tmp, 10).setY(at.y + tmp.y * 10 - 2.2);
+        look.copy(at).addScaledVector(tmp, 10).setY(at.y + tmp.y * 10 - 3.6);
       } else {
         at.copy(eye);
         const k = calm ? 0 : smoothstep(t, FALL.wide, FALL.end);

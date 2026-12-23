@@ -1,9 +1,10 @@
 import * as THREE from "three";
+import { fuse } from "./fuse";
 import { glow } from "./ultimate";
 import type { World } from "./world";
 
 /** Belah Cakrawala, in seconds: blade comes down, it lands, color returns, play resumes. */
-export const RIFT = { swing: 1.5, land: 1.72, color: 5.2, end: 4.4 };
+export const RIFT = { swing: 1.5, land: 1.72, rise: 3.2, color: 5.2, end: 4.4 };
 export const RAGE = { time: 8, curse: 5 };
 const { smoothstep, smootherstep, clamp } = THREE.MathUtils;
 
@@ -21,6 +22,7 @@ const N3 = /* glsl */ `
 
 /** Turns a plain model into a body of dark violet fire. The returned uniforms are its clock and its rage. */
 export function kindle(root: THREE.Object3D) {
+  fuse(root, (name) => (name === "Ember" || name === "Steel" ? name : "core"));
   const uniforms = { uTime: { value: 0 }, uHot: { value: 0 } };
   const flame = (reach: number) =>
     new THREE.ShaderMaterial({
@@ -32,7 +34,7 @@ export function kindle(root: THREE.Object3D) {
         void main() {
           vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal);
           float n = n3(w.xyz * 7.0 - vec3(0.0, uTime * 3.4, 0.0));
-          float r = uReach * (1.0 + uHot * 0.9);
+          float r = uReach * (1.0 + uHot * 0.35);
           w.xyz += vN * r * (0.35 + n); w.y += r * n * n * 2.6 * (0.6 + 0.4 * vN.y);
           vF = n; vW = w.xyz; vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w;
         }`,
@@ -246,10 +248,10 @@ export function createRift(scene: THREE.Scene, world: World, onLand: (at: THREE.
       } else {
         // behind and above, looking down the cut to the horizon
         const k = calm ? 0.5 : smootherstep(t, RIFT.land + 0.42, RIFT.end);
-        at.copy(hero).addScaledVector(dir, -5.5 - k * 2.5).addScaledVector(right, 1.6);
-        at.y += 4.2 + k * 3.4;
+        at.copy(hero).addScaledVector(dir, -4.6 - k * 3.2).addScaledVector(right, 1.7 - k * 0.5);
+        at.y += 2.3 + k * 2.6;
         look.copy(hero).addScaledVector(dir, 16);
-        look.y += 1 + k * 1.2;
+        look.y += 0.4 + k * 0.6;
       }
       return true;
     },

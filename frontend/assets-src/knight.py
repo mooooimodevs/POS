@@ -1,6 +1,6 @@
 """Kelam, the dark-flame knight for /game (knight.glb).
 
-Usage: blender -b --factory-startup -P assets-src/knight.py -- public/game [preview.png]
+Usage: blender -b --factory-startup -P assets-src/knight.py -- assets-src/models [preview.png]
 
 Only a silhouette: dark.ts burns "Void" parts with a flame shader and lights
 "Ember" parts. Joint names and heights match the cook in game.py.

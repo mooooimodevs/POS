@@ -1,6 +1,6 @@
 """The ice dragon boss for /game, with its ice props (dragon.glb).
 
-Usage: blender -b --factory-startup -P assets-src/dragon.py -- public/game [preview.png]
+Usage: blender -b --factory-startup -P assets-src/dragon.py -- assets-src/models [preview.png]
 
 Faces -Y, about 4 m tall at the head. dragon.ts poses the parts by name.
 """
@@ -21,7 +21,7 @@ random.seed(21)
 
 def shard(a, b, w, m="Ice", n=5):
     """Straight faceted crystal."""
-    ob = spike(a, b, w, m, flat=0.75, n=n, steps=3)
+    ob = spike(a, b, w, m, flat=0.75, n=n, steps=3, facets=True)
     for p in ob.data.polygons:
         p.use_smooth = False
     return ob
@@ -132,7 +132,7 @@ join("Block", block)
 join("Glacier", [shard((0, 0, 7.0), (0, 0, -1.0), 3.6, n=8), *[shard((math.cos(a) * 1.8, math.sin(a) * 1.8, 7.4 + (i % 2)), (math.cos(a) * 2.9, math.sin(a) * 2.9, 1.6 + 1.3 * (i % 3)), 1.35, n=6) for i, a in enumerate(math.tau * k / 8 for k in range(8))], *[shard((math.cos(a) * 1.2, math.sin(a) * 1.2, 6.2), (math.cos(a) * 2.2, math.sin(a) * 2.2, 9.6 - (i % 2)), 1.1, n=6) for i, a in enumerate(math.tau * k / 6 + 0.3 for k in range(6))]])
 PROPS = [o for o in bpy.context.scene.objects if o not in DRAGON]
 
-export(DRAGON + PROPS, os.path.join(OUT, "dragon.glb"))
+export(DRAGON + PROPS, os.path.join(OUT, "dragon.glb"), 0.8, PROPS, 0.6, (1, 0.94, 0.8))
 if len(args) > 1:
     for i, o in enumerate(PROPS):
         o.location = (-5 + i * 5, 9, 0)

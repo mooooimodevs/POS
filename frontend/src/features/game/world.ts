@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { addLow, byDistance, release } from "./lod";
+import { createOcclusion } from "./occlusion";
 
 /*
   The island. One height grid drives the mesh, the physics, the grass, the water
@@ -6,7 +8,9 @@ import * as THREE from "three";
 */
 
 export const SIZE = 280;
-const N = 230;
+const N = 288;
+/** The land is drawn in square tiles so the parts out of view cost nothing. */
+const TILE = 36;
 const CELL = SIZE / N;
 const HALF = SIZE / 2;
 
@@ -21,6 +25,10 @@ export const PLACES = {
 
 /** The ice dragon's frozen isle, off the northwest shore. */
 export const ARENA = { x: -86, z: -74, r: 18 };
+
+/** The chess queen's isle off the southeast shore: 8x8 squares, lined up with the axes. */
+export const BOARD = { x: 80, z: 78, cell: 4, half: 16 };
+const MARBLE = 2.6;
 
 const hash = (x: number, y: number) => {
   const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
@@ -58,7 +66,22 @@ function frost(x: number, z: number) {
   const n = noise(x * 0.2, z * 0.2) * 1.5;
   return Math.max(1 - step(ring + n, ARENA.r + 1, ARENA.r + 6), (1 - step(path + n, 3.5, 6)) * (1 - step(along, 30, 46)));
 }
+/** Paving around the board and its causeway, 0..1; and how far the ground is leveled for the board. */
+function court(x: number, z: number) {
+  const dx = x - BOARD.x;
+  const dz = z - BOARD.z;
+  const out = Math.max(Math.abs(dx), Math.abs(dz)) - BOARD.half;
+  const far = Math.hypot(BOARD.x, BOARD.z);
+  const along = -(dx * BOARD.x + dz * BOARD.z) / far;
+  const path = along > 0 && along < 46 ? Math.abs(dx * BOARD.z - dz * BOARD.x) / far : 99;
+  return { flat: 1 - step(out, 2.8, 8.5), path, paved: Math.max(1 - step(out, 3, 6), (1 - step(path, 2.6, 4)) * (1 - step(along, 38, 46))) };
+}
 function shape(x: number, z: number) {
+  const { flat, path } = court(x, z);
+  return lerp(Math.max(shore(x, z), -7 + 9 * (1 - step(path, 3, 8))), MARBLE, flat);
+}
+
+function shore(x: number, z: number) {
   const { ring, path } = toArena(x, z);
   const n = noise(x * 0.15 + 3, z * 0.15) * 1.6;
   return Math.max(island(x, z), -7 + 9.7 * (1 - step(ring + n, ARENA.r + 1, ARENA.r + 7)), -7 + 8.4 * (1 - step(path + n * 0.6, 3, 8)));
@@ -85,13 +108,16 @@ export type World = {
   slope: (x: number, z: number, out: THREE.Vector2) => number;
   solids: Solid[];
   map: HTMLCanvasElement;
-  update: (time: number, focus: THREE.Vector3) => void;
-  setGrass: (share: number) => void;
+  update: (time: number, focus: THREE.Vector3, camera: THREE.Camera) => void;
+  /** Share of the grass blades, and how close a tree must be for full detail and a shadow. */
+  setDetail: (grass: number, trees: number) => void;
   /** The cut left by Belah Cakrawala: where it starts, its heading, how long and how wide it is. */
   rift: { uRiftAt: { value: THREE.Vector2 }; uRiftDir: { value: THREE.Vector2 }; uRiftFar: { value: number }; uRiftWide: { value: number } };
   riftGlsl: string;
   /** Take the trees along the cut out of the way, or put them back. */
   part: (at: THREE.Vector3 | null, dir: THREE.Vector3) => void;
+  /** What the land hides from the camera. */
+  occlusion: ReturnType<typeof createOcclusion>;
   /** 0 is day, 1 is a starry night. */
   setNight: (dark: number) => void;
 };
@@ -100,13 +126,52 @@ export const toonRamp = (() => {
   let map: THREE.DataTexture | undefined;
   return () => {
     if (!map) {
-      map = new THREE.DataTexture(new Uint8Array([120, 120, 178, 255, 255, 255]), 6, 1, THREE.RedFormat);
-      map.minFilter = map.magFilter = THREE.NearestFilter;
+      // three soft steps: shadow, half light, full light
+      const tones = Uint8Array.from({ length: 128 }, (_, i) => {
+        const x = i / 127;
+        return 104 + step(x, 0.34, 0.48) * 62 + step(x, 0.48, 0.62) * 52 + step(x, 0.66, 0.92) * 37;
+      });
+      map = new THREE.DataTexture(tones, 128, 1, THREE.RedFormat);
+      map.minFilter = map.magFilter = THREE.LinearFilter;
       map.needsUpdate = true;
     }
     return map;
   };
 })();
+
+/** Light caught on the edges against the sky, and a soft highlight from the sun on shiny things. */
+export function polish<T extends THREE.MeshToonMaterial>(mat: T, gloss: number | "vertex" = 0): T {
+  mat.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `vec3 eyeward = normalize(vViewPosition);
+      float skyward = smoothstep(-0.4, 0.7, dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)));
+      float edge = pow(1.0 - saturate(dot(normal, eyeward)), 3.0);
+      outgoingLight += (diffuseColor.rgb * 0.7 + 0.06) * edge * skyward * 0.75;
+      #if NUM_DIR_LIGHTS > 0
+        float shine = pow(saturate(dot(normal, normalize(directionalLights[0].direction + eyeward))), 48.0);
+        outgoingLight += directionalLights[0].color * smoothstep(0.15, 0.75, shine) * ${gloss === "vertex" ? "vColor.a" : gloss.toFixed(2)} * 0.32;
+      #endif
+      #include <opaque_fragment>`,
+    );
+    // one material for many colors: the faint glow has to follow the color of each vertex
+    if (gloss === "vertex") s.fragmentShader = s.fragmentShader.replace("#include <emissivemap_fragment>", "totalEmissiveRadiance *= vColor.rgb;");
+  };
+  mat.customProgramCacheKey = () => `polish${gloss}`;
+  return mat;
+}
+
+/** Random dots baked into a small picture. One lookup replaces four hashes per layer of clouds, rock and turf. */
+const noiseMap = () => {
+  const map = new THREE.DataTexture(Uint8Array.from({ length: 65536 }, (_, i) => hash(i % 256, i >> 8) * 256), 256, 256, THREE.RedFormat);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.minFilter = map.magFilter = THREE.LinearFilter;
+  map.needsUpdate = true;
+  return map;
+};
+const NOISE_GLSL = /* glsl */ `
+  uniform sampler2D uNoise;
+  float vn(vec2 p) { vec2 i = floor(p), f = fract(p); return texture2D(uNoise, (i + f * f * (3.0 - 2.0 * f) + 0.5) / 256.0).r; }`;
 
 export const SUN = new THREE.Vector3(-0.55, 0.72, 0.42).normalize();
 const HORIZON = "#cfe9f5";
@@ -126,6 +191,17 @@ const RIFT_GLSL = /* glsl */ `
     float w = uRiftWide * (0.6 + riftNoise(vec2(along * 0.8, 9.0)) * 0.8 + along * 0.012) * smoothstep(0.0, 5.0, along) * (1.0 - smoothstep(uRiftFar * 0.7, uRiftFar, along) * 0.9);
     return min(w, 3.4) - abs(across);
   }`;
+
+/** Two triangles for each cell of an n by n square, in a grid `wide` vertices across. */
+function cells(n: number, wide: number) {
+  const index = new Uint32Array(n * n * 6);
+  for (let j = 0, q = 0; j < n; j++)
+    for (let i = 0; i < n; i++, q += 6) {
+      const a = j * wide + i;
+      index.set([a, a + wide, a + 1, a + 1, a + wide, a + wide + 1], q);
+    }
+  return index;
+}
 
 export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: number): World {
   const W = N + 1;
@@ -158,13 +234,17 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
   // ---- ground
   const pos = new Float32Array(W * W * 3);
   const col = new Float32Array(W * W * 3);
-  const info = new Float32Array(W * W * 4); // height, grass amount
+  const info = new Uint16Array(W * W * 2); // height, grass amount
+  const half = THREE.DataUtils.toHalfFloat;
   const tint = new Uint8Array(W * W * 4);
   const grad = new THREE.Vector2();
   const c = new THREE.Color();
   const tones = ["#79b84a", "#a3cc55", "#eed9a0", "#8d8a86", "#a89f92", "#5f9e4a", "#eaf5fc"].map((t) => new THREE.Color(t));
   const [grass, grassDry, sand, rock, rockLight, grassDeep, white] = tones as [THREE.Color, THREE.Color, THREE.Color, THREE.Color, THREE.Color, THREE.Color, THREE.Color];
   const rockTone = new THREE.Color();
+  const marble = new THREE.Color("#d8cbb4");
+  const squareDark = new THREE.Color("#2f3140");
+  const squareLight = new THREE.Color("#f1e6d0");
   for (let j = 0; j < W; j++)
     for (let i = 0; i < W; i++) {
       const k = j * W + i;
@@ -182,40 +262,37 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
       const path = 1 - step(Math.hypot(x, z - 52), 3, 5.5);
       c.lerp(sand, path * 0.8);
       const ice = frost(x, z);
+      const { paved } = court(x, z);
+      c.lerp(marble, paved * 0.9);
+      const bi = Math.floor((x - BOARD.x + BOARD.half) / BOARD.cell);
+      const bj = Math.floor((z - BOARD.z + BOARD.half) / BOARD.cell);
+      // under the board, for the minimap
+      if (bi >= 0 && bj >= 0 && bi < 8 && bj < 8) c.copy((bi + bj) % 2 ? squareLight : squareDark);
       c.lerp(white, ice * 0.95);
       pos.set([x, h, z], k * 3);
       col.set([c.r, c.g, c.b], k * 3);
-      info.set([h, (1 - beach) * (1 - cliff) * (1 - path) * (1 - step(ice, 0, 0.4)), 0, 0], k * 4);
+      info.set([half(h), half((1 - beach) * (1 - cliff) * (1 - path) * (1 - step(ice, 0, 0.4)) * (1 - step(paved, 0, 0.4)))], k * 2);
       const hex = c.getHex();
       tint.set([hex >> 16, (hex >> 8) & 255, hex & 255, 255], k * 4);
     }
-  const index = new Uint32Array(N * N * 6);
-  for (let j = 0, q = 0; j < N; j++)
-    for (let i = 0; i < N; i++, q += 6) {
-      const a = j * W + i;
-      index.set([a, a + W, a + 1, a + 1, a + W, a + W + 1], q);
-    }
   const ground = new THREE.BufferGeometry();
   ground.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  ground.setAttribute("color", new THREE.BufferAttribute(col, 3));
-  ground.setIndex(new THREE.BufferAttribute(index, 1));
+  ground.setIndex(new THREE.BufferAttribute(cells(N, W), 1));
   ground.computeVertexNormals();
+  const noise256 = { value: noiseMap() };
   const rift: World["rift"] = { uRiftAt: { value: new THREE.Vector2() }, uRiftDir: { value: new THREE.Vector2(0, 1) }, uRiftFar: { value: 0 }, uRiftWide: { value: 0 } };
   const landMat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toonRamp() });
   landMat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, rift);
+    Object.assign(s.uniforms, rift, { uNoise: noise256 });
     // Painted rock layers on the cliffs, soft mottling on the grass.
     s.vertexShader = s.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vAt; varying float vUp;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvAt = position; vUp = normal.y;");
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvAt = (modelMatrix * vec4(position, 1.0)).xyz; vUp = normal.y;");
     s.fragmentShader = s.fragmentShader
       .replace(
         "#include <common>",
         `#include <common>
-        varying vec3 vAt; varying float vUp;${RIFT_GLSL}
-        float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-        float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-          return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }`,
+        varying vec3 vAt; varying float vUp;${RIFT_GLSL}${NOISE_GLSL}`,
       )
       .replace(
         "#include <color_fragment>",
@@ -233,11 +310,49 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
         diffuseColor.rgb *= mix(turf, rockTone, wall);`,
       );
   };
-  const land = new THREE.Mesh(ground, landMat);
-  land.receiveShadow = true;
-  scene.add(land);
 
-  const infoMap = new THREE.DataTexture(info, W, W, THREE.RGBAFormat, THREE.FloatType);
+  // ---- the chess board: crisp squares and a gilded frame just above the leveled ground
+  const boardAt: number[] = [];
+  const boardInk: number[] = [];
+  const slab = (x0: number, z0: number, x1: number, z1: number, ink: THREE.Color) => {
+    for (const [x, z] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]] as const) {
+      boardAt.push(x, 0, z);
+      boardInk.push(ink.r, ink.g, ink.b);
+    }
+  };
+  const { half: B, cell: Q } = BOARD;
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) slab(i * Q - B, j * Q - B, (i + 1) * Q - B, (j + 1) * Q - B, (i + j) % 2 ? squareLight : squareDark);
+  for (const [inner, outer, ink] of [[B, B + 0.35, new THREE.Color("#d9a441")], [B + 0.35, B + 0.95, new THREE.Color("#4a2f22")]] as const) {
+    slab(-outer, -outer, outer, -inner, ink);
+    slab(-outer, inner, outer, outer, ink);
+    slab(-outer, -inner, -inner, inner, ink);
+    slab(inner, -inner, outer, inner, ink);
+  }
+  const boardGeo = new THREE.BufferGeometry();
+  boardGeo.setAttribute("position", new THREE.Float32BufferAttribute(boardAt, 3));
+  boardGeo.setAttribute("color", new THREE.Float32BufferAttribute(boardInk, 3));
+  boardGeo.computeVertexNormals();
+  const boardMat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toonRamp(), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  boardMat.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, rift, { uNoise: noise256 });
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vAt;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvAt = (modelMatrix * vec4(position, 1.0)).xyz;");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt;${RIFT_GLSL}${NOISE_GLSL}`).replace(
+      "#include <color_fragment>",
+      `#include <color_fragment>
+        if (rift(vAt.xz) > 0.0) discard;
+        // marble veins, a different slice in every square
+        vec2 tile = floor((vAt.xz - vec2(${(BOARD.x - B).toFixed(1)}, ${(BOARD.z - B).toFixed(1)})) / ${Q.toFixed(1)});
+        vec2 q = vAt.xz * 0.55 + tile * 7.3;
+        float vein = smoothstep(0.07, 0.0, abs(vn(q + vn(q * 2.1) * 1.6) - 0.5));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.56, 0.52), vein * 0.28);`,
+    );
+  };
+  const board = new THREE.Mesh(boardGeo, boardMat);
+  board.position.set(BOARD.x, MARBLE + 0.03, BOARD.z);
+  board.receiveShadow = true;
+  scene.add(board);
+
+  const infoMap = new THREE.DataTexture(info, W, W, THREE.RGFormat, THREE.HalfFloatType);
   infoMap.needsUpdate = true;
   const tintMap = new THREE.DataTexture(tint, W, W);
   tintMap.colorSpace = THREE.SRGBColorSpace;
@@ -284,7 +399,7 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
         vec3 transformed = vec3(root.x, g.x - 0.03, root.y) + vec3(dir.x, 0.0, dir.y) * position.x * step(0.01, size) * 1.25;
         transformed.y += position.y * size * (1.0 - length(away) * 0.6);
         transformed.xz += (vec2(0.8, 0.45) * gust * 0.34 + dir.yx * 0.16 + away) * bend * size;
-        vBlade = texture2D(uTint, (root + ${HALF.toFixed(1)}) / ${SIZE.toFixed(1)}).rgb * (0.86 + 0.5 * position.y + gust * 0.12 * position.y);`,
+        vBlade = texture2D(uTint, (root + ${HALF.toFixed(1)}) / ${SIZE.toFixed(1)}).rgb * (0.70 + 0.66 * position.y + gust * 0.12 * position.y);`,
       );
     s.fragmentShader = s.fragmentShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vBlade;")
@@ -301,11 +416,11 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
     new THREE.CircleGeometry(700, 48).rotateX(-Math.PI / 2),
     new THREE.ShaderMaterial({
       transparent: true,
-      uniforms: { ...shared, ...rift, uFog: { value: new THREE.Color(HORIZON) }, uSun: { value: SUN } },
+      uniforms: { ...shared, ...rift, uNoise: noise256, uFog: { value: new THREE.Color(HORIZON) }, uSun: { value: SUN } },
       vertexShader: `varying vec3 vPos; void main() { vPos = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vPos, 1.0); }`,
       fragmentShader: /* glsl */ `
-        varying vec3 vPos; uniform float uTime, uNight; uniform vec3 uFog, uSun;${SAMPLE}${RIFT_GLSL}
-        float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        varying vec3 vPos; uniform float uTime, uNight; uniform vec3 uFog, uSun; uniform sampler2D uNoise;${SAMPLE}${RIFT_GLSL}
+        float h2(vec2 p) { return texelFetch(uNoise, ivec2(p) & 255, 0).r; }
         float cells(vec2 p) {
           vec2 i = floor(p), f = fract(p); float d = 1.0;
           for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
@@ -347,13 +462,11 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
     new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
-      uniforms: { uTime: shared.uTime, uNight: shared.uNight, uFog: { value: new THREE.Color(HORIZON) }, uSun: { value: SUN } },
+      uniforms: { uTime: shared.uTime, uNight: shared.uNight, uNoise: noise256, uFog: { value: new THREE.Color(HORIZON) }, uSun: { value: SUN } },
       vertexShader: `varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: /* glsl */ `
         varying vec3 vDir; uniform float uTime, uNight; uniform vec3 uFog, uSun;
-        float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-        float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-          return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
+        float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }${NOISE_GLSL}
         float puff(vec2 p) { return vn(p) * 0.55 + vn(p * 2.1) * 0.27 + vn(p * 4.3) * 0.18; }
         void main() {
           vec3 d = normalize(vDir);
@@ -379,7 +492,8 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
         }`,
     }),
   );
-  sky.renderOrder = -1;
+  // after everything solid, so covered sky is never shaded
+  sky.renderOrder = 1;
   sky.frustumCulled = false;
   scene.add(sky);
   const fog = new THREE.Fog(HORIZON, 70, 330);
@@ -389,9 +503,61 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
 
   // ---- trees, rocks, ruins
   const solids: Solid[] = [];
-  const planted: { mesh: THREE.InstancedMesh; spots: THREE.Matrix4[] }[] = [];
+  /** Trees come in two versions: a detailed one near the hero, which also casts shadows, and a light one farther away. */
+  let nearBy = 34;
+  const occlusion = createOcclusion(height);
+  const planted: { spots: THREE.Matrix4[]; cut: boolean[]; /** What each spot was last drawn as: 0 not at all, 1 near, 2 far. */ drawn: Uint8Array; buried: Uint8Array; near: THREE.InstancedMesh[]; far: THREE.InstancedMesh[] }[] = [];
+  const view = new THREE.Frustum();
+  const viewMatrix = new THREE.Matrix4();
+  const ball = new THREE.Sphere();
+  /** Only what the camera sees is drawn. Near ones get a wide margin, because their shadow can reach into view. */
+  const sortTrees = (focus: THREE.Vector3, camera: THREE.Camera, sure: boolean) => {
+    view.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    for (const p of planted) {
+      let changed = false;
+      p.spots.forEach((m, i) => {
+        const e = m.elements;
+        const size = e[5]!;
+        const near = Math.hypot(e[12]! - focus.x, e[14]! - focus.z) < nearBy;
+        ball.center.set(e[12]!, e[13]! + 2.4 * size, e[14]!);
+        ball.radius = 3.6 * size + (near ? 6 : 0);
+        if (!sure || near) p.buried[i] = 0;
+        else if (occlusion.due(i)) p.buried[i] = Number(occlusion.hides(e[12]!, e[13]! + 5.2 * size, e[14]!, 2.6 * size));
+        const as = p.cut[i] || p.buried[i] || !view.intersectsSphere(ball) ? 0 : near || !p.far.length ? 1 : 2;
+        if (p.drawn[i] === as) return;
+        p.drawn[i] = as;
+        changed = true;
+      });
+      if (!changed) continue;
+      let close = 0;
+      let away = 0;
+      p.spots.forEach((m, i) => {
+        if (!p.drawn[i]) return;
+        const isNear = p.drawn[i] === 1;
+        const slot = isNear ? close++ : away++;
+        for (const mesh of isNear ? p.near : p.far) mesh.setMatrixAt(slot, m);
+      });
+      for (const mesh of [...p.near, ...p.far]) {
+        mesh.count = p.near.includes(mesh) ? close : away;
+        mesh.instanceMatrix.needsUpdate = true;
+      }
+    }
+  };
   let seed = 3;
   const rnd = () => hash(seed++, 9.7);
+  // a material used by both batches and single meshes makes three.js look its shader up again on every switch
+  const batched = new Map<THREE.Material, THREE.Material>();
+  const forBatch = (mat: THREE.Material) => {
+    let own = batched.get(mat);
+    if (!own) {
+      own = mat.clone();
+      own.shadowSide = mat.shadowSide;
+      own.onBeforeCompile = mat.onBeforeCompile;
+      own.customProgramCacheKey = mat.customProgramCacheKey;
+      batched.set(mat, own);
+    }
+    return own;
+  };
   const scatter = (name: string, count: number, place: () => [number, number, number] | null, radius: number, tall: number) => {
     const spots: THREE.Matrix4[] = [];
     const up = new THREE.Vector3(0, 1, 0);
@@ -404,15 +570,23 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
       spots.push(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(up, rnd() * 6.283), new THREE.Vector3(scale, scale, scale)));
       solids.push({ x, z, r: radius * scale, top: y + tall * scale });
     }
-    props.getObjectByName(name)?.traverse((o) => {
-      if (!(o instanceof THREE.Mesh)) return;
-      const mesh = new THREE.InstancedMesh(o.geometry as THREE.BufferGeometry, o.material as THREE.Material, spots.length);
-      spots.forEach((m, i) => mesh.setMatrixAt(i, m));
-      mesh.castShadow = mesh.receiveShadow = true;
-      mesh.frustumCulled = false;
-      scene.add(mesh);
-      planted.push({ mesh, spots });
-    });
+    const batches = (from: string, shadows: boolean) => {
+      const made: THREE.InstancedMesh[] = [];
+      props.getObjectByName(from)?.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        addLow(o.geometry as THREE.BufferGeometry, 0.4, 0.03);
+        const mesh = new THREE.InstancedMesh(o.geometry as THREE.BufferGeometry, forBatch(o.material as THREE.Material), spots.length);
+        mesh.castShadow = shadows;
+        mesh.receiveShadow = true;
+        mesh.frustumCulled = false;
+        // near trees in full, their shadows coarse
+        byDistance(mesh, Infinity);
+        scene.add(mesh);
+        made.push(mesh);
+      });
+      return made;
+    };
+    planted.push({ spots, cut: spots.map(() => false), drawn: new Uint8Array(spots.length).fill(9), buried: new Uint8Array(spots.length), near: batches(name, true), far: batches(`${name}Far`, false) });
   };
   const clear = (x: number, z: number, gap: number) => Object.values(PLACES).every(([a, b]) => Math.hypot(x - a, z - b) > gap);
   for (let i = 0; i < 6; i++) {
@@ -424,7 +598,7 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
     const x = (rnd() - 0.5) * 230;
     const z = (rnd() - 0.5) * 210;
     // the dragon's ice stays bare
-    if (frost(x, z) > 0 && island(x, z) <= least) return null;
+    if ((frost(x, z) > 0 && island(x, z) <= least) || court(x, z).paved > 0) return null;
     return height(x, z) > least && slope(x, z, grad) < steep && clear(x, z, gap) ? [x, z, small + rnd() * (big - small)] : null;
   };
   scatter("TreeA", 95, wild(9, 1.6, 0.6, 0.8, 1.35), 0.32, 3.4);
@@ -449,37 +623,119 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
     ctx.putImageData(image, 0, 0);
   }
 
+  // ---- shade painted into the land and the grass: hills block the sun, hollows and tree feet are darker
+  const shade = new Float32Array(W * W).fill(1);
+  const run = Math.hypot(SUN.x, SUN.z);
+  for (let j = 0; j < W; j++)
+    for (let i = 0; i < W; i++) {
+      const k = j * W + i;
+      const h = grid[k] ?? 0;
+      if (h < -2) continue;
+      let blocked = 0;
+      for (let far = 2; far < 34 && blocked < 1; far += 1.4) {
+        const over = at(Math.round(i + ((SUN.x / run) * far) / CELL), Math.round(j + ((SUN.z / run) * far) / CELL)) - h - 0.3 - (far * SUN.y) / run;
+        blocked = Math.max(blocked, Math.min(1, over / 1.6));
+      }
+      let hollow = 0;
+      for (let a = 0; a < 8; a++)
+        for (const r of [2, 5]) hollow += (at(i + Math.round(Math.cos(a * 0.785) * r), j + Math.round(Math.sin(a * 0.785) * r)) - h) / r / 16;
+      shade[k] = (1 - blocked * 0.34) * (1 - THREE.MathUtils.clamp(hollow * 0.9, 0, 0.42));
+    }
+  for (const o of solids) {
+    const reach = o.r + 1.3;
+    const ci = Math.round((o.x + HALF) / CELL);
+    const cj = Math.round((o.z + HALF) / CELL);
+    const span = Math.ceil(reach / CELL);
+    for (let j = Math.max(0, cj - span); j <= Math.min(N, cj + span); j++)
+      for (let i = Math.max(0, ci - span); i <= Math.min(N, ci + span); i++) {
+        const d = Math.hypot(i * CELL - HALF - o.x, j * CELL - HALF - o.z);
+        shade[j * W + i]! *= 1 - 0.38 * (1 - step(d, o.r * 0.6, reach));
+      }
+  }
+  for (let k = 0; k < W * W; k++) {
+    const dark = 1 - (shade[k] ?? 1);
+    // shadows lean cool instead of going gray
+    [1, 0.95, 0.8].forEach((share, q) => {
+      col[k * 3 + q]! *= 1 - dark * share;
+      // the grass picture is stored in sRGB, where the same darkening is a gentler step
+      tint[k * 4 + q] = (tint[k * 4 + q] ?? 0) * (1 - dark * share) ** 0.45;
+    });
+  }
+
+  // ---- the land itself, in square tiles with their own vertices: small indices, and a coarse version for the distance
+  const up = ground.getAttribute("normal");
+  const side = TILE + 1;
+  const tiles: { land: THREE.Mesh; box: THREE.Box3; buried: boolean }[] = [];
+  for (let tj = 0; tj < N; tj += TILE)
+    for (let ti = 0; ti < N; ti += TILE) {
+      const spot = new Float32Array(side * side * 3);
+      const lean = new Int8Array(side * side * 4);
+      const paint = new Uint16Array(side * side * 4);
+      for (let v = 0; v < side * side; v++) {
+        const k = (tj + Math.floor(v / side)) * W + ti + (v % side);
+        spot.set(pos.subarray(k * 3, k * 3 + 3), v * 3);
+        lean.set([up.getX(k), up.getY(k), up.getZ(k)].map((n) => Math.round(n * 127)), v * 4);
+        paint.set([...col.subarray(k * 3, k * 3 + 3), 1].map((n) => Math.round(Math.min(n, 1) * 65535)), v * 4);
+      }
+      const tile = new THREE.BufferGeometry();
+      tile.setAttribute("position", new THREE.BufferAttribute(spot, 3));
+      tile.setAttribute("normal", new THREE.BufferAttribute(lean, 4, true));
+      tile.setAttribute("color", new THREE.BufferAttribute(paint, 4, true));
+      tile.setIndex(new THREE.BufferAttribute(new Uint16Array(cells(TILE, side)), 1));
+      tile.computeBoundingBox();
+      const box = tile.boundingBox!;
+      // nothing to see on the deep sea floor
+      if (box.max.y < -6.5) continue;
+      // the coarse version measures its distance from the middle of the tile
+      const middle = box.getCenter(new THREE.Vector3());
+      tile.translate(-middle.x, -middle.y, -middle.z);
+      addLow(tile, 0.22, 0.012, true);
+      const land = new THREE.Mesh(tile, landMat);
+      land.position.copy(middle);
+      land.receiveShadow = true;
+      byDistance(land, 75);
+      release(tile);
+      scene.add(land);
+      tiles.push({ land, box: box.clone().translate(middle), buried: false });
+    }
+
   return {
     height,
     slope,
     solids,
     map,
-    setGrass: (share) => {
-      blade.instanceCount = Math.round(blades * share);
+    setDetail: (grass, trees) => {
+      blade.instanceCount = Math.round(blades * grass);
+      nearBy = trees;
     },
     rift,
     riftGlsl: RIFT_GLSL,
+    occlusion,
     part: (at, dir) => {
-      const gone = new THREE.Matrix4().makeScale(0, 0, 0);
-      for (const { mesh, spots } of planted) {
-        spots.forEach((m, i) => {
+      for (const p of planted)
+        p.cut = p.spots.map((m) => {
           const dx = (m.elements[12] ?? 0) - (at?.x ?? 0);
           const dz = (m.elements[14] ?? 0) - (at?.z ?? 0);
           const along = dx * dir.x + dz * dir.z;
-          const hit = at && along > -1 && Math.abs(dx * dir.z - dz * dir.x) < 2.6 + along * 0.02;
-          mesh.setMatrixAt(i, hit ? gone : m);
+          return at !== null && along > -1 && Math.abs(dx * dir.z - dz * dir.x) < 2.6 + along * 0.02;
         });
-        mesh.instanceMatrix.needsUpdate = true;
-      }
     },
     setNight: (dark) => {
       shared.uNight.value = dark;
       fog.color.lerpColors(day, dusk, dark);
       sea.material.uniforms.uFog!.value.copy(fog.color);
     },
-    update: (time, focus) => {
+    update: (time, focus, camera) => {
       shared.uTime.value = time;
       shared.uFocus.value.copy(focus);
+      camera.updateMatrixWorld();
+      const sure = occlusion.begin(camera.position);
+      tiles.forEach((t, i) => {
+        if (!sure) t.buried = false;
+        else if (occlusion.due(i)) t.buried = occlusion.hidesBox(t.box);
+        t.land.visible = !t.buried;
+      });
+      sortTrees(focus, camera, sure);
       sky.position.copy(focus);
       sea.position.set(focus.x, 0, focus.z);
     },

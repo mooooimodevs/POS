@@ -1,50 +1,37 @@
-# Takar
+# Pulau Rempah
 
-Satu aplikasi Next.js:
+Game petualangan 3D di browser (Next.js + three.js): jelajahi pulau, cari lima bahan, lalu masak nasi goreng.
 
-- **Takar** (`/masuk`, `/dasbor`, `/stok`, `/permintaan`, `/resep`, …): stok gudang, permintaan pembelian, dan resep/HPP F&B, dengan hak akses per role (manajer, gudang, purchasing). Kebutuhan lengkap di [`docs/prd.md`](docs/prd.md).
-- **Landing** (`/`): halaman publik Takar, dengan tombol akun demo di `/masuk`.
-- **Mode Demo** (`/demo`): prototipe analisa kebocoran untung, data karangan. Tahap berikutnya; tidak ditautkan dari landing.
+Web Takar ada di folder terpisah, `C:\manufaktur`.
 
 ## Struktur
 
 ```
-docs/
-  prd.md                    kebutuhan produk Takar
-  deploy.md                 deploy gratis Supabase + Vercel
-  rencana-landing-v3.md     catatan landing lama (analisa kebocoran)
-  audit/                    audit desain
-supabase/
-  migrations/               skema, RLS, fungsi RPC (urut waktu, jangan edit yang sudah jalan)
-  seed.sql                  data contoh F&B
-frontend/                   aplikasi Next.js (Root Directory di Vercel)
-  src/
-    app/                    route saja
-      (app)/                halaman yang butuh login; actions.ts di samping page yang memakainya
-      masuk/                login
-      demo/  api/  …        landing, Mode Demo, endpoint publik
-    features/
-      landing/              section landing, data contoh, CSS dan token warna bersama
-      demo/                 data dan UI Mode Demo
-    components/app/         komponen bersama aplikasi (form, badge, bar posisi stok)
-    lib/                    auth, klien Supabase, query, HPP, format
-    styles/app.css          gaya aplikasi (token warna dari features/landing)
-    proxy.ts                refresh sesi, arahkan tamu ke /masuk
-  assets-src/chip.py        model chip hero (Blender); perintah ekspor ada di dalam file
-  scripts/                  test-db, seed-users, alat QA
-  e2e/stok-roles.ts         tes 3 role di browser
+frontend/
+  src/app/              halaman game di /
+  src/features/game/    mesin game, karakter, dunia, bos, UI
+  public/game/          model .glb terkompresi, hasil `pnpm models`; jangan disunting langsung
+  assets-src/           skrip Blender pembuat model; perintah ekspor ada di dalam file
+  assets-src/models/    model mentah dari Blender
 ```
 
 ## Perintah
 
 ```bash
 pnpm install
-pnpm dev                                  # http://localhost:3000
-pnpm --filter frontend test:db            # tes RLS + alur di Postgres lokal (PGlite)
-cd frontend && node --env-file=.env.local --import tsx e2e/stok-roles.ts http://localhost:3123
-                                          # tes 3 role di browser (app jalan + akun demo; menulis data uji)
-pnpm --filter frontend seed:users         # buat 3 akun demo, baca frontend/.env.local
+pnpm dev                                  # http://localhost:3101
 pnpm lint && pnpm typecheck && pnpm build
 ```
 
-Variabel lingkungan: lihat `frontend/.env.example`.
+Setelah membangun ulang model di Blender, jalankan `pnpm models` dari folder `frontend` untuk mengompresnya.
+
+## Bos
+
+- Naga Es: pulau barat laut, `dragon.ts`.
+- Ratu Catur: papan 8x8 di tenggara, `chess.ts`. Nyawa, batas terpental, dan lama kebangkitan ada di `CHESS`; kecepatan dan damage tiap bidak ada di `MOVES`.
+
+## Performa
+
+- Empat tingkat grafis ada di menu. Isinya diatur di `graphics.ts`. Tanpa pilihan pemain, game menebak dari perangkat lalu turun sendiri kalau fps kurang.
+- Buka `http://localhost:3101/?profil` untuk melihat fps, waktu CPU dan GPU, draw call, segitiga, dan memori.
+- Naga dan bidak catur baru diunduh saat pemain mendekati pulaunya; tiga karakter lain diunduh saat menu terbuka.

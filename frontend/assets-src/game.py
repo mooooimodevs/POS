@@ -1,6 +1,6 @@
 """Models for /game: the cook-adventurer (hero.glb) and the world props (props.glb).
 
-Usage: blender -b --factory-startup -P assets-src/game.py -- public/game [preview.png]
+Usage: blender -b --factory-startup -P assets-src/game.py -- assets-src/models [preview.png]
 
 Hero parts are separate objects parented at their joints; hero.ts poses them by
 name. Blender -Y is the front, which becomes +Z in the page.
@@ -14,7 +14,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from kit import HEAD, OUT, RX, RY, RZ, args, ball, box, decal, export, join, lathe, piece, spike
+from kit import HEAD, OUT, RX, RY, RZ, args, ball, box, decal, export, join, lathe, piece, rough, spike
 
 # ---------------------------------------------------------------- hero, 1.62 tall
 hips = join("Hips", [lathe([(0.10, 0.70), (0.135, 0.74), (0.13, 0.82), (0.105, 0.88)], "Navy", squash=0.8)], (0, 0, 0.78))
@@ -77,7 +77,7 @@ for s, tag in ((1, "L"), (-1, "R")):
 
 # short cape: a curved sheet with thickness
 v, f = [], []
-R, C = 7, 9
+R, C = 13, 17
 for side in (0, 1):
     for r in range(R):
         t = r / (R - 1)
@@ -108,7 +108,7 @@ join("Sword", [piece(bv, bf, "Blade", smooth=False), box(0.03, 0.03, 0.15, "Gold
 
 # leaf-shaped glider
 gv, gf = [], []
-S, K = 12, 5
+S, K = 24, 9
 for s in (-1, 1):
     o = len(gv)
     for i in range(S + 1):
@@ -137,29 +137,26 @@ HERO = list(bpy.context.scene.objects)
 random.seed(11)
 
 
-def rough(ob, amount):
-    for v in ob.data.vertices:
-        v.co *= 1 + random.uniform(-amount, amount)
-    return ob
-
-
-def tree(name, tall):
-    obs = [lathe([(0.34, -0.3), (0.22, 0.3), (0.16, tall * 0.5), (0.10, tall)], "Bark", 8)]
+def tree(name, tall, far=False):
+    """`far` is the light version drawn in the distance: same shape, a third of the triangles."""
+    random.seed(tall)
+    obs = [lathe([(0.34, -0.3), (0.22, 0.3), (0.16, tall * 0.5), (0.10, tall)], "Bark", 5 if far else 9, soft=not far)]
     for i in range(5):
         a = i * 1.257
-        obs.append(spike((0, 0, tall * 0.62), (math.cos(a) * 1.0, math.sin(a) * 1.0, tall * 0.98), 0.09, "Bark", flat=1, n=5, steps=3))
+        obs.append(spike((0, 0, tall * 0.62), (math.cos(a) * 1.0, math.sin(a) * 1.0, tall * 0.98), 0.09, "Bark", flat=1, n=3 if far else 6, steps=2 if far else 4, facets=True))
     blobs = [(0, 0, tall + 0.75, 1.25)] + [(math.cos(i * 1.257) * 1.05, math.sin(i * 1.257) * 1.05, tall + 0.15 * (i % 2) - 0.02, 0.92) for i in range(5)]
     for i, (x, y, z, r) in enumerate(blobs):
-        obs.append(rough(ball(r, "LeafLight" if i in (0, 3) else "Leaf", scale=(1, 1, 0.78), n=12, rings=8), 0.05))
+        obs.append(rough(ball(r, "LeafLight" if i in (0, 3) else "Leaf", scale=(1, 1, 0.78), n=7 if far else 11, rings=5 if far else 8), 0.16, 1.9))
         obs[-1].data.transform(Matrix.Translation((x, y, z)))
     join(name, obs)
 
 
 tree("TreeA", 2.6)
 tree("TreeB", 3.5)
-r = rough(ball(0.8, "Rock", scale=(1.1, 0.9, 0.75), n=9, rings=6), 0.14)
-for p in r.data.polygons:
-    p.use_smooth = False
+tree("TreeAFar", 2.6, True)
+tree("TreeBFar", 3.5, True)
+random.seed(5)
+r = rough(ball(0.8, "Rock", scale=(1.1, 0.9, 0.75), n=13, rings=8), 0.42, 1.7)
 join("Rock", [r])
 join("Pillar", [box(1.3, 1.3, 0.35, "Stone"), lathe([(0.44, 0.35), (0.38, 0.6), (0.36, 3.0), (0.43, 3.2)], "Stone", 10), box(1.05, 1.05, 0.28, "Stone", at=(0, 0, 3.2)), box(0.5, 0.8, 0.1, "Gold", at=(0, 0, 3.48))])
 join("Camp", [
@@ -178,7 +175,7 @@ PROPS = [o for o in bpy.context.scene.objects if o not in HERO]
 
 
 export(HERO, os.path.join(OUT, "hero.glb"))
-export(PROPS, os.path.join(OUT, "props.glb"))
+export(PROPS, os.path.join(OUT, "props.glb"), alone=PROPS, strength=0.62, tint=(1, 0.96, 0.84))
 
 if len(args) > 1:
     for i, o in enumerate(PROPS):

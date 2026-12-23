@@ -8,3 +8,4 @@ playwright-report
 e2e/.recordings
 qa/
 .env*
+__pycache__

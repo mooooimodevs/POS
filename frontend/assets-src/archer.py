@@ -1,6 +1,6 @@
 """Candra, the moon archer for /game (archer.glb).
 
-Usage: blender -b --factory-startup -P assets-src/archer.py -- public/game [preview.png]
+Usage: blender -b --factory-startup -P assets-src/archer.py -- assets-src/models [preview.png]
 
 Joint names and heights match the cook in game.py, so hero.ts can pose both.
 """

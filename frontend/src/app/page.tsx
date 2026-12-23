@@ -1,5 +1,13 @@
-import { LandingV3 } from "@/features/landing";
+import type { Metadata, Viewport } from "next";
+import { GameClient } from "@/features/game/GameClient";
 
-export default function Home() {
-  return <LandingV3 />;
+export const metadata: Metadata = {
+  title: "Pulau Rempah",
+  description: "Game petualangan 3D di browser: jelajahi pulau, cari lima bahan, lalu masak nasi goreng.",
+};
+
+export const viewport: Viewport = { themeColor: "#7cc4ee", viewportFit: "cover" };
+
+export default function GamePage() {
+  return <GameClient />;
 }
