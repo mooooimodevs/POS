@@ -7,7 +7,7 @@ import { ARENA, type World } from "./world";
 
 /** Naga Es. Every attack paints its reach on the ground during the wind-up. */
 export type Move = "cakar" | "napas" | "sayap" | "ekor" | "zaman" | "kristal" | "panggil";
-type State = Move | "sleep" | "wake" | "stalk" | "rest" | "dead";
+type State = Move | "fly" | "sleep" | "wake" | "stalk" | "rest" | "dead";
 export type DragonHooks = {
   hurt: (amount: number) => void;
   /** Freeze the active character, or everyone. */
@@ -49,6 +49,10 @@ const SKY = { ice: 11, back: 4, side: 11.5, up: 14 };
 const CUE = 0.62;
 /** Fence of ice during Zaman Es: where the spikes stand, and how far the hero can go. */
 const FENCE = { at: 19.6, inside: 17, outside: 21 };
+/** Share of the fence that stays up for the whole fight: there is no way out. */
+const LOCK = 0.3;
+/** Radius of its trunk, meters. */
+const BODY = 2.2;
 /** Flying crystals and how they hunt. */
 const CRYSTALS = { count: 6, every: 0.9, speed: 11, turn: 2.1, life: 3.2 };
 export const DRAGON_HP = 2600;
@@ -116,7 +120,10 @@ export function createDragon(scene: THREE.Object3D, file: THREE.Object3D, world:
     world.solids.push({ x, z, r: 0.9 * k, top: put.position.y + 2.6 * k });
   }
   ring.castShadow = ring.receiveShadow = true;
-  scene.add(ring);
+  /** Everything that belongs to the isle and rises with it. */
+  const dressing = new THREE.Group();
+  dressing.add(ring);
+  scene.add(dressing);
   const FLAKES = 420;
   const seeds = new Float32Array(FLAKES * 3).map(() => Math.random());
   const snow = new THREE.Points(
@@ -347,7 +354,11 @@ export function createDragon(scene: THREE.Object3D, file: THREE.Object3D, world:
   let hit = false;
   /** The landed glacier has broken up. */
   let burst = false;
-  let away = 0;
+  /** The hero is in, and how far the lasting part of the fence has grown. */
+  let locked = false;
+  let bars = 0;
+  /** Strength of the breath while the story moves the dragon. */
+  let blowing = 0;
   let stride = 0;
   let forced: Move | "" = "";
   /** Health shares at which the glacier comes. */
@@ -424,7 +435,8 @@ export function createDragon(scene: THREE.Object3D, file: THREE.Object3D, world:
     const m = state in MOVES ? MOVES[state as Move] : null;
     const wound = m ? smootherstep(t / m.wind, 0, 1) : 0;
     const p: Pose = {};
-    const air = state === "zaman" && t > 0.5 && t < FORGE.land + 0.85;
+    const staged = state === "fly";
+    const air = staged || (state === "zaman" && t > 0.5 && t < FORGE.land + 0.85);
     let crouch = 0;
     let snap = 7;
     const sway = s(clock * 1.3);
@@ -572,15 +584,15 @@ export function createDragon(scene: THREE.Object3D, file: THREE.Object3D, world:
     }
     if (air) {
       // hard strokes on the way up, slow ones while it hovers, wide open on the way down
-      const rise = 1 - smoothstep(t, 1.1, 1.6);
-      const glide = smoothstep(t, FORGE.land - 0.2, FORGE.land + 0.2);
+      const rise = staged ? 0.35 : 1 - smoothstep(t, 1.1, 1.6);
+      const glide = staged ? 0 : smoothstep(t, FORGE.land - 0.2, FORGE.land + 0.2);
       wing += dt * (7 + rise * 4);
       const beat = s(wing) * (1 - glide * 0.75);
       // the hand trails the arm, so the wing folds as it lifts and spreads as it presses down
       const trail = Math.cos(wing) * (1 - glide * 0.75);
-      const blow = smootherstep(t, FORGE.from - 0.25, FORGE.from) * (1 - smootherstep(t, FORGE.full - 0.05, FORGE.full + 0.1));
-      const rear = smootherstep(t, FORGE.full, FORGE.throw - 0.08) * (1 - smootherstep(t, FORGE.throw - 0.06, FORGE.throw + 0.12));
-      const hurl = smootherstep(t, FORGE.throw - 0.06, FORGE.throw + 0.12) * (1 - smootherstep(t, FORGE.throw + 0.4, FORGE.throw + 0.9));
+      const blow = staged ? blowing : smootherstep(t, FORGE.from - 0.25, FORGE.from) * (1 - smootherstep(t, FORGE.full - 0.05, FORGE.full + 0.1));
+      const rear = staged ? 0 : smootherstep(t, FORGE.full, FORGE.throw - 0.08) * (1 - smootherstep(t, FORGE.throw - 0.06, FORGE.throw + 0.12));
+      const hurl = staged ? 0 : smootherstep(t, FORGE.throw - 0.06, FORGE.throw + 0.12) * (1 - smootherstep(t, FORGE.throw + 0.4, FORGE.throw + 0.9));
       flap = 0.2 + beat * 0.62 + rear * 0.5 - hurl * 1.0;
       fold = -0.05 + Math.max(0, trail) * 0.22;
       hand = 0.05 + trail * 0.38 * (1 - rear) * (1 - hurl);
@@ -620,6 +632,25 @@ export function createDragon(scene: THREE.Object3D, file: THREE.Object3D, world:
 
   return {
     root,
+    dressing,
+    /** A block of ice like the one around a frozen hero. */
+    ice: () => (block as THREE.Mesh).clone(),
+    /** The story moves the dragon: it hangs in the air at `at`, and breathes toward `to` with strength `blow`. */
+    fly(dt: number, at: THREE.Vector3, yaw: number, blow: number, to: THREE.Vector3) {
+      if (state !== "fly") enter("fly");
+      clock += dt;
+      t += dt;
+      facing = yaw;
+      blowing = blow;
+      root.visible = true;
+      root.position.copy(at);
+      root.rotation.y = yaw;
+      goal.copy(to);
+      findMouth(mouth);
+      pose(dt, 0);
+      breathe(goal, Math.min(1, blow * 1.3), 4.2, 3, blow);
+      throat(blow, 0.8);
+    },
     get awake() {
       return state !== "sleep" && state !== "dead";
     },
@@ -643,15 +674,36 @@ export function createDragon(scene: THREE.Object3D, file: THREE.Object3D, world:
     /** Keep the hero on their side of the fence. */
     confine(hero: THREE.Vector3, dt: number, camera: THREE.Vector3) {
       eye.copy(camera);
-      if (fenced < 0.05) return;
+      if (fenced < 0.05 && !locked) return;
+      // nobody runs through its body while it stands
+      const bx = hero.x - root.position.x;
+      const bz = hero.z - root.position.z;
+      const near = Math.hypot(bx, bz);
+      if (locked && !this.flying && near < BODY && hero.y < root.position.y + 4) {
+        const out = Math.min(BODY - near, 9 * dt) / (near || 1);
+        hero.x += bx * out;
+        hero.z += bz * out;
+      }
       const x = hero.x - home.x;
       const z = hero.z - home.z;
       const r = Math.hypot(x, z) || 1;
+      if (locked) {
+        const to = Math.min(r, FENCE.inside);
+        hero.x = home.x + (x / r) * to;
+        hero.z = home.z + (z / r) * to;
+        return;
+      }
       if (!side) side = r < FENCE.at ? 1 : -1;
       // slides anyone standing in the fence's way, never snaps them
       const to = side > 0 ? Math.min(r, Math.max(FENCE.inside, r - 14 * dt)) : Math.max(r, Math.min(FENCE.outside, r + 14 * dt));
       hero.x = home.x + (x / r) * to;
       hero.z = home.z + (z / r) * to;
+    },
+    /** Whether the way from the hero to the camera, going along `dx, dz`, runs into its body here. */
+    blocks(x: number, y: number, z: number, dx: number, dz: number) {
+      const px = root.position.x - x;
+      const pz = root.position.z - z;
+      return !this.flying && y < root.position.y + 5.5 && Math.hypot(px, pz) < BODY + 1.4 && px * dx + pz * dz > 0;
     },
     /** How far the camera looks up, 0..1. It comes back down before the ice lands, so the hero is in view for the jump. */
     get gaze() {
@@ -674,6 +726,8 @@ export function createDragon(scene: THREE.Object3D, file: THREE.Object3D, world:
       risen = false;
       opening = [];
       for (const g of gems) g.mesh.visible = false;
+      locked = false;
+      bars = 0;
       raiseFence(0);
       glacier.visible = false;
       enter("sleep");
@@ -681,13 +735,16 @@ export function createDragon(scene: THREE.Object3D, file: THREE.Object3D, world:
     die() {
       enter("dead");
       for (const g of gems) g.mesh.visible = false;
+      locked = false;
+      bars = 0;
       raiseFence(0);
       glacier.visible = false;
       on.sound("roar");
       on.shake(0.5);
     },
-    /** `share` is health left, 0..1. Returns true once it has given up the chase and should heal. */
+    /** `share` is health left, 0..1. */
     step(dt: number, hero: THREE.Vector3, high: number, busy: boolean, share: number) {
+      if (state === "fly") return;
       clock += dt;
       t += dt;
       const dx = hero.x - root.position.x;
@@ -697,15 +754,16 @@ export function createDragon(scene: THREE.Object3D, file: THREE.Object3D, world:
       const off = Math.atan2(dx, dz) - facing;
       const front = Math.abs(Math.atan2(Math.sin(off), Math.cos(off)));
       let speed = 0;
-      let quit = false;
+      let wallUp = 0;
       gemRest -= dt;
       callRest -= dt;
       stepGems(dt, hero);
 
       if (state === "sleep") {
-        if (fromHome < 21) {
+        if (fromHome < FENCE.inside - 0.5) {
           enter("wake");
-          on.say("Naga Es terbangun!", 3);
+          on.say("Naga Es terbangun! Pagar es menutup jalan keluar.", 3.5);
+          on.sound("ice");
         }
       } else if (state === "wake") {
         turnTo(hero.x, hero.z, dt * 2);
@@ -725,11 +783,7 @@ export function createDragon(scene: THREE.Object3D, file: THREE.Object3D, world:
           if (Math.hypot(nx - home.x, nz - home.z) < ARENA.r - 5) root.position.set(nx, 0, nz);
           else speed = 0;
         }
-        away = fromHome > 36 ? away + dt : 0;
-        if (away > 5) {
-          away = 0;
-          quit = true;
-        } else if (pause <= 0 && !busy) {
+        if (pause <= 0 && !busy) {
           let pick: Move | undefined;
           if (forced) pick = forced;
           else if (omens.length && share < omens[0]!) {
@@ -876,7 +930,7 @@ export function createDragon(scene: THREE.Object3D, file: THREE.Object3D, world:
             on.shake(0.25);
           }
           if (drop > 0 && drop < 1) on.spark(tmp.copy(glacier.position).add(scale.set((Math.random() - 0.5) * 8, 10, (Math.random() - 0.5) * 8)), 3, "#e6f8ff", 2, 2.6, 0);
-          raiseFence(smootherstep(t, 0.2, 1.1) * (1 - smoothstep(t, GLACIER + 0.9, GLACIER + 1.45)));
+          wallUp = smootherstep(t, 0.2, 1.1) * (1 - smoothstep(t, GLACIER + 0.9, GLACIER + 1.45));
           if (!cued && t >= GLACIER - CUE) {
             cued = true;
             if (fromHome < m.reach) on.cue();
@@ -922,7 +976,11 @@ export function createDragon(scene: THREE.Object3D, file: THREE.Object3D, world:
       solid.z = root.position.z;
       solid.top = state === "dead" || (inAir && t > 0.6 && t < FORGE.land + 0.8) ? -99 : root.position.y + 4;
       pose(dt, speed);
-      return quit;
+      // `die` and `reset` can run inside this step, when the last hit lands
+      if (state === "sleep" || state === "dead") return;
+      locked ||= fromHome <= FENCE.inside;
+      if (locked) bars = Math.min(LOCK, bars + dt * 0.5);
+      raiseFence(Math.max(bars, wallUp));
     },
     /** Effects that keep moving whatever the dragon does. `ice` shows the block around a frozen hero. */
     effects(dt: number, hero: THREE.Vector3, ice: boolean, armor: number) {

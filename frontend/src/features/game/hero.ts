@@ -54,7 +54,7 @@ export function toon(root: THREE.Object3D, inked: boolean, whole = false) {
 }
 
 /** Poses held while `cast` runs: the spinning pan, the knight's fury, pointing the chilies down, joy at the finished dish. */
-export type Act = "wok" | "rage" | "call" | "cheer";
+export type Act = "wok" | "rage" | "call" | "cheer" | "stir";
 export type HeroState = { move: Move; speed: number; vy: number; climb: number; attack: { step: number; t: number } | null; /** Seconds left of a skill pose, and which one. */ cast: number; act: Act; armed: boolean; /** Ultimate cutscene progress 0..1, or -1. */ ult: number; /** Holding the bow drawn. */ aim: boolean; /** The knight's attack buff. */ rage: boolean };
 
 /** Critically damped follow: eases in as well as out and never overshoots. `v` keeps the velocity. */
@@ -293,6 +293,11 @@ export function createHero(model: THREE.Object3D, kind = 0) {
       snap = 18;
       grip = 1.4;
       Object.assign(pose, { Torso: [0.12, 0.4, 0], Head: [-0.1, -0.35, 0], ArmL: [0.4, 0, 0.7], ArmR: [-1.4, 0, 0.1], ForeL: [-0.6, 0, 0], ForeR: [-0.05, 0, 0], LegL: [-0.5, 0, 0.08], LegR: [0.4, 0, -0.1], ShinL: [0.5, 0, 0], ShinR: [0.2, 0, 0], Cape: [0.7, 0, 0] } satisfies Pose);
+    } else if (s.cast > 0 && s.act === "stir") {
+      // both hands on the ladle, round and round
+      const a2 = time * 4.2;
+      snap = 16;
+      Object.assign(pose, { Torso: [0.24 + Math.sin(a2) * 0.05, Math.cos(a2) * 0.14, 0], Head: [0.16, 0, 0], ArmL: [-1.05 + Math.sin(a2) * 0.2, 0, -0.2 + Math.cos(a2) * 0.16], ArmR: [-1.05 + Math.sin(a2) * 0.2, 0, 0.2 + Math.cos(a2) * 0.16], ForeL: [-0.55, 0, 0], ForeR: [-0.55, 0, 0] } satisfies Pose);
     } else if (s.cast > 0) {
       const hop = Math.abs(Math.sin(time * 6));
       snap = 18;
@@ -337,7 +342,7 @@ export function createHero(model: THREE.Object3D, kind = 0) {
         w.rotation.y = (0.5 * (1 - big) + flap) * (i ? -1 : 1);
       });
     }
-    if (weapon && !fairy) weapon.visible = s.ult >= 0 || (s.cast > 0 && s.act !== "cheer") || (s.armed && (s.move === "ground" || s.move === "air"));
+    if (weapon && !fairy) weapon.visible = s.ult >= 0 || (s.cast > 0 && s.act !== "cheer" && s.act !== "stir") || (s.armed && (s.move === "ground" || s.move === "air"));
     if (glider) {
       open += ((s.move === "glide" ? 1 : 0) - open) * (1 - Math.exp(-dt * 12));
       glider.visible = open > 0.05;

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import type { Action, Engine, Hud, Item } from "./engine";
+import type { Caption } from "./story";
 import { QUALITIES, type Quality, savedQuality, saveQuality } from "./graphics";
 import { lieDown, useUpright } from "./landscape";
 
@@ -21,6 +22,7 @@ const KEYS: [string, string][] = [
   ["E / Q", "Jurus / ulti"],
   ["1 / 2 / 3 / 4", "Ganti karakter"],
   ["F", "Ambil dan masak"],
+  ["Enter", "Lewati cerita"],
   ["Esc", "Jeda"],
 ];
 const GRAPHICS: Record<Quality, { name: string; note: string }> = {
@@ -36,8 +38,19 @@ const HEROES = [
   { name: "Kelam", skill: "Murka Kelam", burst: "Belah Cakrawala", skillShort: "Murka", burstShort: "Belah", tint: "#6d28d9", action: "hero3" },
   { name: "Pelita", skill: "Peri Penjaga", burst: "Sayap Fajar", skillShort: "Jaga", burstShort: "Fajar", tint: "#a16207", action: "hero4" },
 ] as const;
-const EMPTY: Hud = { hp: [100, 100, 100, 100], frozen: [0, 0, 0, 0], out: [0, 0, 0, 0], poison: [0, 0, 0, 0], burn: [0, 0, 0, 0], slow: [0, 0, 0, 0], shield: [0, 0, 0, 0], aid: 0, who: 0, energy: 0, skill: 0, burst: 0, found: [], target: "Telur", sealed: false, prompt: "", toast: "", bosses: [], won: 0 };
+const EMPTY: Hud = { hp: [100, 100, 100, 100], frozen: [0, 0, 0, 0], out: [0, 0, 0, 0], poison: [0, 0, 0, 0], burn: [0, 0, 0, 0], slow: [0, 0, 0, 0], shield: [0, 0, 0, 0], aid: 0, who: 0, energy: 0, skill: 0, burst: 0, found: [], chapter: 0, target: "Telur", sealed: false, prompt: "", toast: "", bosses: [], won: 0 };
 const PANEL = "rounded-lg bg-[#0b1220]/75 text-white";
+
+/** Where to go when it is not an ingredient. */
+const GOALS = {
+  camp: ["Kembali ke dapur", "Masak semua bahan di kuali"],
+  naga: ["Kalahkan Naga Es", "Rebut alat masak dan bahan di pulau es, barat laut"],
+  ratu: ["Kalahkan Ratu Catur", "Rebut alat masak dan bahan di papan catur, tenggara"],
+} as const;
+const RECIPES = {
+  nasi: { name: "Nasi Goreng", list: ["Telur", "Cabai", "Bawang", "Beras", "Kecap"], note: "Semua bahannya ada di pulau ini." },
+  mie: { name: "Mie Ayam", list: ["Mie", "Ayam", "Sawi", "Daun bawang", "Kecap"], note: "Segera hadir" },
+} as const;
 
 type Phase = "loading" | "ready" | "play" | "pause" | "error";
 
@@ -50,6 +63,7 @@ export function GameClient() {
   const engine = useRef<Engine | null>(null);
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
   const [phase, setPhase] = useState<Phase>("loading");
+  const [scene, setScene] = useState<Caption | null>(null);
   const [hud, setHud] = useState<Hud>(EMPTY);
   const [touch, setTouch] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -69,7 +83,7 @@ export function GameClient() {
       try {
         const { createEngine } = await import("./engine");
         if (gone || !host.current || !numbers.current || !stamina.current || !marker.current || !map.current) return;
-        const made = await createEngine({ host: host.current, numbers: numbers.current, stamina: stamina.current, marker: marker.current, map: map.current }, { touch: coarse, chosen: saved, onHud: setHud, onLost: () => setPhase("error"), onAdvice: setAdvised });
+        const made = await createEngine({ host: host.current, numbers: numbers.current, stamina: stamina.current, marker: marker.current, map: map.current }, { touch: coarse, chosen: saved, onHud: setHud, onScene: setScene, onLost: () => setPhase("error"), onAdvice: setAdvised });
         if (gone) return made.dispose();
         engine.current = made;
         setPhase("ready");
@@ -138,6 +152,7 @@ export function GameClient() {
   };
   const restart = () => {
     setHud(EMPTY);
+    setScene(null);
     setPhase("loading");
     setRun((r) => r + 1);
   };
@@ -176,6 +191,7 @@ export function GameClient() {
   const poison = hud.poison[hud.who] ?? 0;
   const burn = hud.burn[hud.who] ?? 0;
   const slow = hud.slow[hud.who] ?? 0;
+  const place = hud.target in GOALS ? GOALS[hud.target as keyof typeof GOALS] : null;
   const goal = BAHAN.find((b) => b.item === hud.target);
 
   const actions = (
@@ -207,7 +223,7 @@ export function GameClient() {
       <h1 className="sr-only">Pulau Rempah</h1>
       <div ref={host} className="absolute inset-0" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onEnd} onPointerCancel={onEnd} onContextMenu={(e) => e.preventDefault()} />
 
-      <div className={`pointer-events-none absolute inset-0 data-ult:[&>*:not(:first-child)]:opacity-0! ${playing ? "" : "invisible"}`}>
+      <div className={`pointer-events-none absolute inset-0 data-ult:[&>*:not(:first-child)]:opacity-0! ${playing && !scene ? "" : "invisible"}`}>
         <div ref={numbers} className="absolute inset-0 overflow-hidden" />
         <div className={`absolute inset-0 transition-opacity duration-300 ${(hud.frozen[hud.who] ?? 0) > 0 ? "" : "opacity-0"}`} style={{ background: "radial-gradient(ellipse at center, transparent 45%, rgba(190,232,255,.55) 78%, rgba(235,249,255,.95) 100%)" }} />
         <div className={`absolute inset-0 transition-opacity duration-300 ${poison ? "" : "opacity-0"}`} style={{ background: "radial-gradient(ellipse at center, transparent 55%, rgba(92,150,20,.55) 100%)" }} />
@@ -227,9 +243,9 @@ export function GameClient() {
             <canvas ref={map} width={220} height={220} className="aspect-square w-full rounded-full border-2 border-white/90" aria-label="Peta sekitar" />
           </div>
           <div className={`${PANEL} px-3 py-2 ${touch ? "max-w-[176px]" : "max-w-[270px]"}`}>
-            <p className="text-[14px] leading-5 font-semibold">{hud.target === "camp" ? "Kembali ke dapur" : `Cari ${hud.target.toLowerCase()}`}</p>
-            <p className="text-[13px] leading-[18px] text-white/80">{hud.target === "camp" ? "Masak semua bahan di kuali" : hud.sealed ? goal?.locked : goal?.hint}</p>
-            <ul className="mt-1.5 flex flex-wrap gap-x-2.5 gap-y-0.5 text-[13px]">
+            <p className="text-[14px] leading-5 font-semibold">{place ? place[0] : `Cari ${hud.target.toLowerCase()}`}</p>
+            <p className="text-[13px] leading-[18px] text-white/80">{place ? place[1] : hud.sealed ? goal?.locked : goal?.hint}</p>
+            {hud.chapter === 0 && <ul className="mt-1.5 flex flex-wrap gap-x-2.5 gap-y-0.5 text-[13px]">
               {BAHAN.map(({ item }) => {
                 const have = hud.found.includes(item);
                 return (
@@ -239,7 +255,7 @@ export function GameClient() {
                   </li>
                 );
               })}
-            </ul>
+            </ul>}
           </div>
         </div>
 
@@ -322,6 +338,8 @@ export function GameClient() {
         </div>
       </div>
 
+      {scene && playing && <Story scene={scene} touch={touch} onSkip={() => engine.current?.skip()} />}
+
       {!playing && (
         <div className="absolute inset-0 flex touch-auto overflow-y-auto bg-[#0b1220]/45 p-4">
           <div className={`m-auto w-full rounded-xl bg-[#0b1220]/92 ${touch ? "max-w-[620px] p-5" : "max-w-[500px] p-8"}`}>
@@ -330,14 +348,13 @@ export function GameClient() {
             </h2>
             <p className="mt-2 text-[16px] leading-6 text-white/85">
               {won
-                ? `Lima bahan terkumpul dan matang dalam ${Math.floor(hud.won / 60)} menit ${hud.won % 60} detik.`
+                ? `Naga Es dan Ratu Catur kalah, dan masakan pertama matang dalam ${Math.floor(hud.won / 60)} menit ${hud.won % 60} detik. Resep berikutnya, mie ayam, segera hadir.`
                 : phase === "error"
                   ? "Perangkat atau koneksi ini gagal memuat grafis 3D. Coba lagi, atau pakai browser lain."
-                  : "Dapur kehabisan bahan. Jelajahi pulau, kumpulkan telur, cabai, bawang, beras, dan kecap, lalu masak nasi goreng."}
+                  : "Koki, Candra, Kelam, dan Pelita jatuh dari angkasa dengan satu misi: membuat semua kuliner yang enak. Yang pertama nasi goreng."}
             </p>
             {/* a phone lying down is short: the button comes before the reading */}
             {touch && actions}
-            {(phase === "ready" || phase === "pause") && !won && <p className="mt-2 text-[15px] leading-6 text-white/85">Naga Es di barat laut (titik biru muda), Ratu Catur di tenggara (titik ungu).</p>}
             {(phase === "ready" || phase === "pause") && !won && (
               touch ? (
                 <p className="mt-4 text-[15px] leading-6 text-white/85">Geser tuas kiri untuk bergerak, dorong penuh untuk lari. Geser layar kanan untuk melihat. Tekan Lompat dua kali untuk melayang.</p>
@@ -358,6 +375,41 @@ export function GameClient() {
         </div>
       )}
     </main>
+  );
+}
+
+/** Bars, the spoken line and the recipe over a cutscene. */
+function Story({ scene, touch, onSkip }: { scene: Caption; touch: boolean; onSkip: () => void }) {
+  const recipe = scene.card ? RECIPES[scene.card] : null;
+  return (
+    <div className="pointer-events-none absolute inset-0">
+      <div className={`absolute inset-x-0 top-0 bg-[#05070d] ${touch ? "h-[7%]" : "h-[9%]"}`} />
+      <div className={`absolute inset-x-0 bottom-0 bg-[#05070d] ${touch ? "h-[7%]" : "h-[9%]"}`} />
+      <div aria-live="polite" className={`absolute flex justify-center text-center ${touch ? `bottom-[10%] ${recipe ? "right-3 left-[calc(max(16px,var(--l))+202px)]" : "inset-x-[18%]"}` : "inset-x-[15%] bottom-[12%]"}`}>
+        {scene.text && (
+          <p className={`rounded-lg bg-[#0b1220]/85 px-5 py-3 font-medium text-balance ${touch ? "text-[15px] leading-5" : "text-[20px] leading-7"}`}>
+            {scene.who && <span className={`block font-bold text-[#ffd27a] ${touch ? "text-[14px]" : "text-[16px]"}`}>{scene.who}</span>}
+            {scene.text}
+          </p>
+        )}
+      </div>
+      {recipe && (
+        <section className={`absolute rounded-lg bg-[#f7e8c2] text-[#3b2413] ${touch ? "top-[11%] left-[max(16px,var(--l))] w-[190px] px-4 py-3" : "top-[17%] left-[7%] w-[270px] px-6 py-5"}`}>
+          <h2 className={`leading-tight font-bold ${touch ? "text-[19px]" : "text-[27px]"}`} style={{ fontFamily: "var(--font-outfit)" }}>
+            Resep {recipe.name}
+          </h2>
+          <ul className={`mt-2 list-disc pl-5 ${touch ? "text-[14px] leading-5" : "text-[17px] leading-7"}`}>
+            {recipe.list.map((b) => (
+              <li key={b}>{b}</li>
+            ))}
+          </ul>
+          <p className={`mt-2 font-semibold ${touch ? "text-[13px] leading-[18px]" : "text-[15px] leading-5"} ${scene.card === "mie" ? "w-max rounded bg-[#a3270f] px-2.5 py-1 text-white" : ""}`}>{recipe.note}</p>
+        </section>
+      )}
+      <button type="button" onClick={onSkip} className={`pointer-events-auto absolute top-[max(12px,var(--t))] min-h-11 rounded-lg bg-[#0b1220]/85 px-4 text-[14px] font-semibold ${touch ? "right-[max(12px,var(--r))]" : "right-5"}`}>
+        Lewati{!touch && <kbd className="ml-2 rounded bg-white px-1.5 text-[13px] text-[#0b1220]">Enter</kbd>}
+      </button>
+    </div>
   );
 }
 

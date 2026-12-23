@@ -136,6 +136,8 @@ export function createChess(scene: THREE.Object3D, file: THREE.Object3D, world: 
   coarsen(set, 24);
 
   // ---- a guard of pawns around the edge, open at the corner where the causeway arrives
+  const dressing = new THREE.Group();
+  scene.add(dressing);
   const put = new THREE.Object3D();
   const posts: [number, number][] = [];
   const edge = HALF + 1.9;
@@ -158,7 +160,7 @@ export function createChess(scene: THREE.Object3D, file: THREE.Object3D, world: 
       rows.position.set(BOARD.x, floor, BOARD.z);
       rows.castShadow = rows.receiveShadow = true;
       byDistance(rows, 0);
-      scene.add(rows);
+      dressing.add(rows);
     });
   }
   for (const [x, z] of posts) world.solids.push({ x: BOARD.x + x, z: BOARD.z + z, r: 0.72, top: floor + 1.7 });
@@ -254,11 +256,38 @@ export function createChess(scene: THREE.Object3D, file: THREE.Object3D, world: 
   shell.visible = false;
   scene.add(shell);
 
+  // ---- once the fight is on, a wall of light keeps everyone on the board
+  const cage = new THREE.Mesh(
+    new THREE.CylinderGeometry(1, 1, 1, 4, 1, true).rotateY(Math.PI / 4).scale(Math.SQRT2, 1, Math.SQRT2).translate(0, 0.5, 0),
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      uniforms: { uA: { value: 0 }, uT: { value: 0 } },
+      vertexShader: "varying vec3 vP; varying float vFar; void main() { vP = position; vec4 p = modelViewMatrix * vec4(position, 1.0); vFar = -p.z; gl_Position = projectionMatrix * p; }",
+      fragmentShader: /* glsl */ `
+        varying vec3 vP; varying float vFar; uniform float uA, uT;
+        void main() {
+          float along = (abs(vP.x) > 0.999 ? vP.z : vP.x) * 16.0;
+          vec2 g = vec2(along, vP.y * 5.0 - uT * 0.35);
+          float check = mod(floor(g.x) + floor(g.y), 2.0);
+          float fade = (1.0 - vP.y) * (1.0 - vP.y);
+          float foot = smoothstep(0.08, 0.0, vP.y);
+          // the camera often stands right behind it
+          gl_FragColor = vec4(mix(vec3(1.0, 0.62, 0.15), vec3(1.0, 0.92, 0.65), foot), (check * 0.3 + 0.16 + foot * 0.6) * fade * uA * smoothstep(1.5, 9.0, vFar));
+          #include <colorspace_fragment>
+        }`,
+    }),
+  );
+  cage.position.set(BOARD.x, floor, BOARD.z);
+  cage.scale.set(HALF + 0.6, 5, HALF + 0.6);
+  cage.visible = false;
+  scene.add(cage);
+
   // ---- state
   let phase: Phase = "sleep";
   let t = 0;
   let clock = 0;
-  let away = 0;
   let revived = false;
   let binding: { by: Piece; whom: Piece; t: number } | null = null;
   /** Bounces so far in this throw, seconds since the last one. */
@@ -318,7 +347,7 @@ export function createChess(scene: THREE.Object3D, file: THREE.Object3D, world: 
   };
   const reset = () => {
     phase = "sleep";
-    t = away = chain = 0;
+    t = chain = 0;
     revived = false;
     binding = null;
     for (const p of pieces) {
@@ -793,6 +822,9 @@ export function createChess(scene: THREE.Object3D, file: THREE.Object3D, world: 
       return chain;
     },
     pieces,
+    queen,
+    dressing,
+    ground: floor,
     /** How far the camera looks up, 0..1: the king is on his way down. */
     get gaze() {
       return phase === "cry" && t > ARRIVAL.drop - 0.5 && t < ARRIVAL.land - 0.75 ? 1 : 0;
@@ -838,8 +870,13 @@ export function createChess(scene: THREE.Object3D, file: THREE.Object3D, world: 
       }
     },
     reset,
-    /** Pieces are solid: walk around them. */
+    /** Pieces are solid: walk around them. Nobody leaves the board while the fight lasts. */
     confine(hero: THREE.Vector3) {
+      if (this.awake) {
+        const wall = HALF - 0.35;
+        hero.x = BOARD.x + clamp(hero.x - BOARD.x, -wall, wall);
+        hero.z = BOARD.z + clamp(hero.z - BOARD.z, -wall, wall);
+      }
       if (chain) return;
       for (const p of pieces) {
         if (!alive(p) || p.state === "go" || p.root.position.y > floor + 1 || !p.root.visible || hero.y > floor + 3) continue;
@@ -850,7 +887,7 @@ export function createChess(scene: THREE.Object3D, file: THREE.Object3D, world: 
         hero.z = p.root.position.z + (v.y / (d || 1)) * min;
       }
     },
-    /** One bite of time. True when the hero left and the court went back to its places. */
+    /** One bite of time. */
     step(dt: number, hero: THREE.Vector3, vel: THREE.Vector3, air: number, held: boolean) {
       clock += dt;
       watch(dt, vel);
@@ -862,7 +899,7 @@ export function createChess(scene: THREE.Object3D, file: THREE.Object3D, world: 
           phase = "first";
           rest(queen);
           queen.wait += 1;
-          on.say("Ratu Catur memanggil menteri putih dan hitam!", 3.5);
+          on.say("Papan terkunci! Ratu Catur memanggil menteri putih dan hitam.", 3.5);
           on.sound("roar");
           guards.filter((p) => p.kind === "bishop").forEach((p, n) => summon(p, hero, 0.3 + n * 0.35, true));
         }
@@ -874,11 +911,6 @@ export function createChess(scene: THREE.Object3D, file: THREE.Object3D, world: 
           if (t > 5) p.root.visible = false;
         }
       } else {
-        away = off > HALF + 14 ? away + dt : 0;
-        if (away > 3) {
-          reset();
-          return true;
-        }
         for (const p of pieces) {
           if (p.state !== "away") stepPiece(p, dt, hero, vel, air, held);
           // a hit can knock out the last character, which sends everyone home
@@ -891,7 +923,6 @@ export function createChess(scene: THREE.Object3D, file: THREE.Object3D, world: 
         if (phase === "first" || phase === "second") queen.foe.hidden = guards.some(alive);
         if (phase === "second" && Math.random() < dt * 24) on.spark(at.copy(queen.root.position).setY(floor + 0.4 + Math.random() * 2.6), 1, "#ff4a2a", 1, 1.1, -4);
       }
-      return false;
     },
     /** Once a frame: faces, the queen's shell and the lit squares. */
     effects(dt: number) {
@@ -907,6 +938,10 @@ export function createChess(scene: THREE.Object3D, file: THREE.Object3D, world: 
         const sob = crying ? 0.42 + Math.abs(Math.sin(clock * 7)) * 0.1 : 0;
         f.head.rotation.x += (sob + Math.sin(clock * 1.7) * 0.03 - f.head.rotation.x) * ease;
       }
+      const wall = cage.material.uniforms as { uA: { value: number }; uT: { value: number } };
+      wall.uA.value += (Number(this.awake) - wall.uA.value) * ease;
+      wall.uT.value = clock;
+      cage.visible = wall.uA.value > 0.02;
       const shut = (phase === "first" || phase === "second") && queen.foe.hidden ? 1 : 0;
       const { uA, uT } = shell.material.uniforms as { uA: { value: number }; uT: { value: number } };
       uA.value += (shut - uA.value) * ease;

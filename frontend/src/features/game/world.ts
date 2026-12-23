@@ -101,6 +101,11 @@ function island(x: number, z: number) {
   return h;
 }
 
+/** The two boss isles, under the sea until the story raises them. */
+export type Isle = "naga" | "ratu";
+/** From the sea floor to their ground, in meters. */
+export const ISLE_RISE = { naga: 9.7, ratu: 9.6 } satisfies Record<Isle, number>;
+
 export type Solid = { x: number; z: number; r: number; top: number };
 
 export type World = {
@@ -118,6 +123,8 @@ export type World = {
   part: (at: THREE.Vector3 | null, dir: THREE.Vector3) => void;
   /** What the land hides from the camera. */
   occlusion: ReturnType<typeof createOcclusion>;
+  /** Lift a boss isle out of the sea: 0 is open water, 1 is all of it. Height, water, grass and minimap follow. */
+  raise: (isle: Isle, up: number) => void;
   /** 0 is day, 1 is a starry night. */
   setNight: (dark: number) => void;
 };
@@ -235,6 +242,7 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
   const pos = new Float32Array(W * W * 3);
   const col = new Float32Array(W * W * 3);
   const info = new Uint16Array(W * W * 2); // height, grass amount
+  const lawn = new Float32Array(W * W);
   const half = THREE.DataUtils.toHalfFloat;
   const tint = new Uint8Array(W * W * 4);
   const grad = new THREE.Vector2();
@@ -245,49 +253,72 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
   const marble = new THREE.Color("#d8cbb4");
   const squareDark = new THREE.Color("#2f3140");
   const squareLight = new THREE.Color("#f1e6d0");
-  for (let j = 0; j < W; j++)
-    for (let i = 0; i < W; i++) {
-      const k = j * W + i;
-      const x = i * CELL - HALF;
-      const z = j * CELL - HALF;
-      const h = grid[k] ?? 0;
-      const s = slope(x, z, grad);
-      const n = noise(x * 0.06, z * 0.06);
-      c.copy(grass).lerp(n > 0 ? grassDry : grassDeep, Math.abs(n) * 0.8);
-      const beach = 1 - step(h + n * 0.3, 0.9, 1.5);
-      c.lerp(sand, beach);
-      const cliff = step(s, 0.85, 1.15);
-      rockTone.copy(rock).lerp(rockLight, 0.5 + 0.5 * Math.sin(h * 1.9 + n * 3));
-      c.lerp(rockTone, cliff);
-      const path = 1 - step(Math.hypot(x, z - 52), 3, 5.5);
-      c.lerp(sand, path * 0.8);
-      const ice = frost(x, z);
-      const { paved } = court(x, z);
-      c.lerp(marble, paved * 0.9);
-      const bi = Math.floor((x - BOARD.x + BOARD.half) / BOARD.cell);
-      const bj = Math.floor((z - BOARD.z + BOARD.half) / BOARD.cell);
-      // under the board, for the minimap
-      if (bi >= 0 && bj >= 0 && bi < 8 && bj < 8) c.copy((bi + bj) % 2 ? squareLight : squareDark);
-      c.lerp(white, ice * 0.95);
-      pos.set([x, h, z], k * 3);
-      col.set([c.r, c.g, c.b], k * 3);
-      info.set([half(h), half((1 - beach) * (1 - cliff) * (1 - path) * (1 - step(ice, 0, 0.4)) * (1 - step(paved, 0, 0.4)))], k * 2);
-      const hex = c.getHex();
-      tint.set([hex >> 16, (hex >> 8) & 255, hex & 255, 255], k * 4);
-    }
-  const ground = new THREE.BufferGeometry();
-  ground.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  ground.setIndex(new THREE.BufferAttribute(cells(N, W), 1));
-  ground.computeVertexNormals();
+  /** Color and grass of one point; `bare` leaves the boss isles out. */
+  const paint = (k: number, bare: boolean) => {
+    const x = (k % W) * CELL - HALF;
+    const z = Math.floor(k / W) * CELL - HALF;
+    const h = grid[k] ?? 0;
+    const s = slope(x, z, grad);
+    const n = noise(x * 0.06, z * 0.06);
+    c.copy(grass).lerp(n > 0 ? grassDry : grassDeep, Math.abs(n) * 0.8);
+    const beach = 1 - step(h + n * 0.3, 0.9, 1.5);
+    c.lerp(sand, beach);
+    const cliff = step(s, 0.85, 1.15);
+    rockTone.copy(rock).lerp(rockLight, 0.5 + 0.5 * Math.sin(h * 1.9 + n * 3));
+    c.lerp(rockTone, cliff);
+    const path = 1 - step(Math.hypot(x, z - 52), 3, 5.5);
+    c.lerp(sand, path * 0.8);
+    const ice = bare ? 0 : frost(x, z);
+    const paved = bare ? 0 : court(x, z).paved;
+    c.lerp(marble, paved * 0.9);
+    const bi = Math.floor((x - BOARD.x + BOARD.half) / BOARD.cell);
+    const bj = Math.floor((z - BOARD.z + BOARD.half) / BOARD.cell);
+    // under the board, for the minimap
+    if (!bare && bi >= 0 && bj >= 0 && bi < 8 && bj < 8) c.copy((bi + bj) % 2 ? squareLight : squareDark);
+    c.lerp(white, ice * 0.95);
+    pos.set([x, h, z], k * 3);
+    col.set([c.r, c.g, c.b], k * 3);
+    lawn[k] = (1 - beach) * (1 - cliff) * (1 - path) * (1 - step(ice, 0, 0.4)) * (1 - step(paved, 0, 0.4));
+    info.set([half(h), half(lawn[k]!)], k * 2);
+    const hex = c.getHex();
+    tint.set([hex >> 16, (hex >> 8) & 255, hex & 255, 255], k * 4);
+  };
+  const leanings = () => {
+    const ground = new THREE.BufferGeometry();
+    ground.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    ground.setIndex(new THREE.BufferAttribute(cells(N, W), 1));
+    ground.computeVertexNormals();
+    return ground.getAttribute("normal");
+  };
+  // ---- first the land without the boss isles; only the points they change are kept
+  const whole = grid.slice();
+  const isles: Record<Isle, number[]> = { naga: [], ratu: [] };
+  for (let k = 0; k < W * W; k++) {
+    const x = (k % W) * CELL - HALF;
+    const z = Math.floor(k / W) * CELL - HALF;
+    const h = island(x, z);
+    if (Math.abs(h - whole[k]!) > 1e-4 || frost(x, z) > 0 || court(x, z).paved > 0) isles[z < 0 ? "naga" : "ratu"].push(k);
+    grid[k] = h;
+  }
+  const changed = [...isles.naga, ...isles.ratu];
+  for (let k = 0; k < W * W; k++) paint(k, true);
+  const bare = { grid: grid.slice(), col: col.slice(), tint: tint.slice(), lawn: lawn.slice(), up: leanings() };
+  grid.set(whole);
+  for (const k of changed) paint(k, false);
   const noise256 = { value: noiseMap() };
   const rift: World["rift"] = { uRiftAt: { value: new THREE.Vector2() }, uRiftDir: { value: new THREE.Vector2(0, 1) }, uRiftFar: { value: 0 }, uRiftWide: { value: 0 } };
+  /** How far each isle is under: x for the dragon's in the north, y for the queen's in the south. */
+  const uSunk = { value: new THREE.Vector2() };
   const landMat = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toonRamp() });
   landMat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, rift, { uNoise: noise256 });
+    Object.assign(s.uniforms, rift, { uNoise: noise256, uSunk });
     // Painted rock layers on the cliffs, soft mottling on the grass.
     s.vertexShader = s.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vAt; varying float vUp;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvAt = (modelMatrix * vec4(position, 1.0)).xyz; vUp = normal.y;");
+      .replace("#include <common>", "#include <common>\nvarying vec3 vAt; varying float vUp; uniform vec2 uSunk; attribute float aDrop; attribute vec3 aBareUp; attribute vec4 aBare;")
+      // tiles without an isle lack these attributes, which then read 0, 0, 0, 1
+      .replace("#include <color_vertex>", "#include <color_vertex>\nfloat sunk = (modelMatrix * vec4(position, 1.0)).z < 0.0 ? uSunk.x : uSunk.y; float swap = sunk * (1.0 - aBare.a);\nvColor.rgb = mix(vColor.rgb, aBare.rgb, swap);")
+      .replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\nobjectNormal = normalize(mix(objectNormal, aBareUp, swap));")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed.y -= aDrop * sunk; vAt = (modelMatrix * vec4(transformed, 1.0)).xyz; vUp = objectNormal.y;");
     s.fragmentShader = s.fragmentShader
       .replace(
         "#include <common>",
@@ -599,6 +630,9 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
     const z = (rnd() - 0.5) * 210;
     // the dragon's ice stays bare
     if ((frost(x, z) > 0 && island(x, z) <= least) || court(x, z).paved > 0) return null;
+    // nothing may stand on ground that is not always there
+    const k = Math.round((z + HALF) / CELL) * W + Math.round((x + HALF) / CELL);
+    if (Math.abs(whole[k]! - bare.grid[k]!) > 0.05) return null;
     return height(x, z) > least && slope(x, z, grad) < steep && clear(x, z, gap) ? [x, z, small + rnd() * (big - small)] : null;
   };
   scatter("TreeA", 95, wild(9, 1.6, 0.6, 0.8, 1.35), 0.32, 3.4);
@@ -609,19 +643,17 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
   const map = document.createElement("canvas");
   map.width = map.height = W;
   const ctx = map.getContext("2d");
-  if (ctx) {
-    const image = ctx.createImageData(W, W);
-    for (let k = 0; k < W * W; k++) {
-      const h = grid[k] ?? 0;
-      if (h < 0) image.data.set(h > -1.6 ? [120, 205, 214, 255] : [64, 140, 196, 255], k * 4);
-      else {
-        const shade = 0.82 + Math.min(h, 30) * 0.011;
-        for (let q = 0; q < 3; q++) image.data[k * 4 + q] = (tint[k * 4 + q] ?? 0) * shade;
-        image.data[k * 4 + 3] = 255;
-      }
-    }
-    ctx.putImageData(image, 0, 0);
-  }
+  const image = ctx?.createImageData(W, W);
+  const draw = (k: number, h: number, ink: Uint8Array) => {
+    if (!image) return;
+    if (h < 0) return image.data.set(h > -1.6 ? [120, 205, 214, 255] : [64, 140, 196, 255], k * 4);
+    const lit = 0.82 + Math.min(h, 30) * 0.011;
+    for (let q = 0; q < 3; q++) image.data[k * 4 + q] = (ink[k * 4 + q] ?? 0) * lit;
+    image.data[k * 4 + 3] = 255;
+  };
+  /** Colors as they were before the shade goes in, which the small map does without. */
+  const inks = [bare.tint.slice(), tint.slice()] as const;
+  for (let k = 0; k < W * W; k++) draw(k, grid[k] ?? 0, inks[1]);
 
   // ---- shade painted into the land and the grass: hills block the sun, hollows and tree feet are darker
   const shade = new Float32Array(W * W).fill(1);
@@ -656,31 +688,47 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
     const dark = 1 - (shade[k] ?? 1);
     // shadows lean cool instead of going gray
     [1, 0.95, 0.8].forEach((share, q) => {
-      col[k * 3 + q]! *= 1 - dark * share;
+      for (const c of [col, bare.col]) c[k * 3 + q]! *= 1 - dark * share;
       // the grass picture is stored in sRGB, where the same darkening is a gentler step
-      tint[k * 4 + q] = (tint[k * 4 + q] ?? 0) * (1 - dark * share) ** 0.45;
+      for (const c of [tint, bare.tint]) c[k * 4 + q] = (c[k * 4 + q] ?? 0) * (1 - dark * share) ** 0.45;
     });
   }
 
   // ---- the land itself, in square tiles with their own vertices: small indices, and a coarse version for the distance
-  const up = ground.getAttribute("normal");
+  const up = leanings();
+  const moved = new Uint8Array(W * W);
+  for (const k of changed) moved[k] = 1;
   const side = TILE + 1;
   const tiles: { land: THREE.Mesh; box: THREE.Box3; buried: boolean }[] = [];
   for (let tj = 0; tj < N; tj += TILE)
     for (let ti = 0; ti < N; ti += TILE) {
       const spot = new Float32Array(side * side * 3);
       const lean = new Int8Array(side * side * 4);
-      const paint = new Uint16Array(side * side * 4);
+      const ink = new Uint16Array(side * side * 4);
+      const drop = new Float32Array(side * side);
+      const bareUp = new Int8Array(side * side * 4);
+      const bareInk = new Uint16Array(side * side * 4).fill(65535);
+      let isle = false;
       for (let v = 0; v < side * side; v++) {
         const k = (tj + Math.floor(v / side)) * W + ti + (v % side);
         spot.set(pos.subarray(k * 3, k * 3 + 3), v * 3);
         lean.set([up.getX(k), up.getY(k), up.getZ(k)].map((n) => Math.round(n * 127)), v * 4);
-        paint.set([...col.subarray(k * 3, k * 3 + 3), 1].map((n) => Math.round(Math.min(n, 1) * 65535)), v * 4);
+        ink.set([...col.subarray(k * 3, k * 3 + 3), 1].map((n) => Math.round(Math.min(n, 1) * 65535)), v * 4);
+        if (!moved[k]) continue;
+        isle = true;
+        drop[v] = whole[k]! - bare.grid[k]!;
+        bareUp.set([bare.up.getX(k), bare.up.getY(k), bare.up.getZ(k)].map((n) => Math.round(n * 127)), v * 4);
+        bareInk.set([...bare.col.subarray(k * 3, k * 3 + 3), 0].map((n) => Math.round(Math.min(n, 1) * 65535)), v * 4);
       }
       const tile = new THREE.BufferGeometry();
       tile.setAttribute("position", new THREE.BufferAttribute(spot, 3));
       tile.setAttribute("normal", new THREE.BufferAttribute(lean, 4, true));
-      tile.setAttribute("color", new THREE.BufferAttribute(paint, 4, true));
+      tile.setAttribute("color", new THREE.BufferAttribute(ink, 4, true));
+      if (isle) {
+        tile.setAttribute("aDrop", new THREE.BufferAttribute(drop, 1));
+        tile.setAttribute("aBareUp", new THREE.BufferAttribute(bareUp, 4, true));
+        tile.setAttribute("aBare", new THREE.BufferAttribute(bareInk, 4, true));
+      }
       tile.setIndex(new THREE.BufferAttribute(new Uint16Array(cells(TILE, side)), 1));
       tile.computeBoundingBox();
       const box = tile.boundingBox!;
@@ -699,7 +747,31 @@ export function buildWorld(scene: THREE.Scene, props: THREE.Object3D, blades: nu
       tiles.push({ land, box: box.clone().translate(middle), buried: false });
     }
 
+  const colors = tint.slice();
+  const grown = lawn.slice();
+  const raise = (isle: Isle, up: number) => {
+    for (const k of isles[isle]) {
+      const h = lerp(bare.grid[k]!, whole[k]!, up);
+      grid[k] = h;
+      info[k * 2] = half(h);
+      info[k * 2 + 1] = half(lerp(bare.lawn[k]!, grown[k]!, up));
+      for (let q = 0; q < 3; q++) tint[k * 4 + q] = lerp(bare.tint[k * 4 + q]!, colors[k * 4 + q]!, up);
+      draw(k, h, inks[up > 0.5 ? 1 : 0]);
+    }
+    infoMap.needsUpdate = tintMap.needsUpdate = true;
+    if (isle === "naga") uSunk.value.x = 1 - up;
+    else {
+      uSunk.value.y = 1 - up;
+      board.visible = up > 0;
+      board.position.y = MARBLE + 0.03 - (1 - up) * ISLE_RISE.ratu;
+    }
+    if (image) ctx?.putImageData(image, 0, 0);
+  };
+  raise("naga", 0);
+  raise("ratu", 0);
+
   return {
+    raise,
     height,
     slope,
     solids,

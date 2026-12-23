@@ -11,9 +11,10 @@ import { addLow, byDistance, detail, lodReady } from "./lod";
 import { createArrows, createLaser, createMoonfall, FALL, LASER } from "./moon";
 import { createProfile, profiling } from "./profile";
 import { createSkills, LOOKS, SLIME, type SkillName, type Slime, type SlimeKind } from "./slimes";
+import { type Caption, createStory, type SceneName } from "./story";
 import { CINE, LEAP, createUltimate } from "./ultimate";
 import { createChess, type ChessHooks } from "./chess";
-import { ARENA, BOARD, buildWorld, PLACES, polish, SIZE, SUN, toonRamp } from "./world";
+import { ARENA, BOARD, buildWorld, type Isle, ISLE_RISE, PLACES, polish, SIZE, type Solid, SUN, toonRamp } from "./world";
 
 export const ITEMS = ["Telur", "Cabai", "Bawang", "Beras", "Kecap"] as const;
 export type Item = (typeof ITEMS)[number];
@@ -38,7 +39,9 @@ export type Hud = {
   skill: number;
   burst: number;
   found: Item[];
-  target: Item | "camp";
+  /** Where the story is: gathering, after the dragon, after the queen, finished. */
+  chapter: Chapter;
+  target: Target;
   sealed: boolean;
   prompt: string;
   toast: string;
@@ -47,12 +50,18 @@ export type Hud = {
   won: number;
 };
 
+/** 0 gather the ingredients, 1 win them back from the dragon, 2 from the queen, 3 the end. */
+export type Chapter = 0 | 1 | 2 | 3;
+export type Target = Item | "camp" | Isle;
+
 export type Refs = { host: HTMLElement; numbers: HTMLElement; stamina: HTMLElement; marker: HTMLElement; map: HTMLCanvasElement };
 export type Engine = {
   /** Touch joystick, -1..1; forward is positive y. */
   stick: (x: number, y: number) => void;
   look: (dx: number, dy: number) => void;
   press: (action: Action) => void;
+  /** End the running cutscene. */
+  skip: () => void;
   setPaused: (paused: boolean) => void;
   setMuted: (muted: boolean) => void;
   /** With `auto` the engine steps down by itself when frames come too slowly. */
@@ -157,12 +166,14 @@ export type Setup = {
   /** The player's own choice; null lets the engine pick and adjust. */
   chosen: Quality | null;
   onHud: (hud: Hud) => void;
+  /** The line spoken in a cutscene, or null when the player is back in control. */
+  onScene: (caption: Caption | null) => void;
   onLost: () => void;
   /** The tier that suits this device: a first guess, then lower if frames come too slowly. */
   onAdvice: (quality: Quality) => void;
 };
 
-export async function createEngine(refs: Refs, { touch, chosen, onHud, onLost, onAdvice }: Setup): Promise<Engine> {
+export async function createEngine(refs: Refs, { touch, chosen, onHud, onScene, onLost, onAdvice }: Setup): Promise<Engine> {
   const { host } = refs;
   const renderer = new THREE.WebGLRenderer({ antialias: chosen !== "super", powerPreference: "high-performance" });
   let auto = !chosen;
@@ -292,6 +303,9 @@ export async function createEngine(refs: Refs, { touch, chosen, onHud, onLost, o
   let toastFor = 0;
   let paused = true;
   const found: Item[] = [];
+  let chapter: Chapter = 0;
+  /** Seconds until the next scene starts, once a boss has fallen. */
+  let nextScene = -1;
   const say = (text: string, seconds = 3) => {
     toast = text;
     toastFor = seconds;
@@ -301,7 +315,10 @@ export async function createEngine(refs: Refs, { touch, chosen, onHud, onLost, o
   const camp = props.getObjectByName("Camp")!;
   camp.position.set(PLACES.camp[0], world.height(...PLACES.camp), PLACES.camp[1]);
   scene.add(camp);
-  world.solids.push({ x: PLACES.camp[0], z: PLACES.camp[1], r: 1, top: 9 });
+  /** Where the kitchen is, also while the pot is gone. */
+  const hearth = camp.position.clone();
+  const potSolid = { x: hearth.x, z: hearth.z, r: 1, top: 9 };
+  world.solids.push(potSolid);
   const beamMat = (color: string) =>
     new THREE.ShaderMaterial({
       transparent: true,
@@ -549,6 +566,7 @@ export async function createEngine(refs: Refs, { touch, chosen, onHud, onLost, o
       s.back = Infinity;
       dragon?.die();
       dismiss();
+      if (chapter === 1) nextScene = 3.4;
       slow.fill(0);
       hp.fill(100);
       energy.fill(100);
@@ -970,7 +988,7 @@ export async function createEngine(refs: Refs, { touch, chosen, onHud, onLost, o
 
   const nearestUse = (): { item: Item } | "cook" | null => {
     for (const it of items) if (it.node.visible && it.node.position.distanceTo(pos) < 2.6 && !sealed(it.name)) return { item: it.name };
-    if (!won && found.length === ITEMS.length && Math.hypot(pos.x - PLACES.camp[0], pos.z - PLACES.camp[1]) < 3.6) return "cook";
+    if (!chapter && found.length === ITEMS.length && Math.hypot(pos.x - PLACES.camp[0], pos.z - PLACES.camp[1]) < 3.6) return "cook";
     return null;
   };
 
@@ -1047,7 +1065,7 @@ export async function createEngine(refs: Refs, { touch, chosen, onHud, onLost, o
   };
 
   const press = (action: Action) => {
-    if (paused || won || cine >= 0) return;
+    if (paused || won || cine >= 0 || story.on) return;
     if (action === "hero1" || action === "hero2" || action === "hero3" || action === "hero4") return laser >= 0 && frozen[who]! <= 0 ? undefined : swap(Number(action.slice(4)) - 1);
     if (laser >= 0 || frozen[who]! > 0 || stun > 0) return;
     const free = move === "ground" || move === "air";
@@ -1109,11 +1127,7 @@ export async function createEngine(refs: Refs, { touch, chosen, onHud, onLost, o
     } else if (action === "use") {
       const use = nearestUse();
       if (use === "cook") {
-        won = Math.max(1, Math.round(played));
-        cast = 1;
-        act = "cheer";
-        sfx.pick();
-        burstOf(mid.copy(camp.position).setY(camp.position.y + 1.4), 60, "#ffd27a", 4, 1.5);
+        begin("naga");
       } else if (use) {
         const it = items.find((q) => q.name === use.item)!;
         it.node.visible = false;
@@ -1121,6 +1135,8 @@ export async function createEngine(refs: Refs, { touch, chosen, onHud, onLost, o
         burstOf(mid.copy(it.node.position).setY(it.node.position.y + 1), 30, "#ffd27a", 3.5, 1.3);
         sfx.pick();
         for (const i of ALL) hp[i] = Math.min(100, hp[i]! + 25);
+        // both the scene at the pot and the fight after it need the dragon
+        if (found.length >= ITEMS.length - 1) void wakeNest();
         say(found.length === ITEMS.length ? "Semua bahan lengkap. Bawa ke dapur untuk dimasak." : `${it.name} didapat. ${found.length} dari ${ITEMS.length} bahan.`, 4);
       }
     }
@@ -1139,6 +1155,7 @@ export async function createEngine(refs: Refs, { touch, chosen, onHud, onLost, o
     if (e.type === "keyup") return void keys.delete(e.code);
     keys.add(e.code);
     const action = KEYS[e.code];
+    if (e.code === "Enter" && story.on) return story.skip();
     if (action && !e.repeat) press(action);
   };
   const onUp = (e: KeyboardEvent) => void keys.delete(e.code);
@@ -1603,6 +1620,37 @@ export async function createEngine(refs: Refs, { touch, chosen, onHud, onLost, o
   nest.position.set(ARENA.x, world.height(ARENA.x, ARENA.z), ARENA.z);
   slimes.push({ root: nest, body: nest, bar: new THREE.Group(), fill: new THREE.Group(), plate: new THREE.Group(), shell: null, home: new THREE.Vector2(ARENA.x, ARENA.z), size: 6, hp: DRAGON_HP, max: DRAGON_HP, armor: 0, kind: null, guards: null, boss: true, dragon: true, chess: false, brood: [], small: false, summoned: false, spent: false, hidden: false, skill: null, cd: 0, provoked: 0, fuse: 0, curse: 0, bite: 0, hop: -1, wait: 0, dir: new THREE.Vector2(), push: new THREE.Vector2(), bit: false, flash: 0, back: 0 });
   const foe = slimes.at(-1)!;
+  // nobody can aim at what is not there yet
+  foe.hidden = true;
+  const isles: Record<Isle, { up: number; dressing: THREE.Object3D | null; solids: Solid[]; stands: boolean }> = {
+    naga: { up: 0, dressing: null, solids: [], stands: false },
+    ratu: { up: 0, dressing: null, solids: [], stands: false },
+  };
+  /** Bring an isle up with everything on it. */
+  const raise = (isle: Isle, up: number) => {
+    const it = isles[isle];
+    if (it.up !== up) world.raise(isle, up);
+    it.up = up;
+    if (it.dressing) {
+      it.dressing.visible = up > 0;
+      it.dressing.position.y = (up - 1) * ISLE_RISE[isle];
+    }
+    if (up === 1 && !it.stands && it.dressing) {
+      it.stands = true;
+      world.solids.push(...it.solids);
+    }
+  };
+  /** Bosses measure the ground when they are made, so for that moment their isle stands. */
+  const settleOn = <T extends { dressing: THREE.Object3D }>(isle: Isle, make: () => T) => {
+    const { up } = isles[isle];
+    const before = world.solids.length;
+    world.raise(isle, 1);
+    const made = make();
+    world.raise(isle, up);
+    isles[isle].solids = world.solids.splice(before);
+    isles[isle].dressing = made.dressing;
+    return made;
+  };
   let gone = false;
   /** Try again a few times; phones lose their connection for a moment all the time. */
   const stream = async (name: string) => {
@@ -1621,14 +1669,16 @@ export async function createEngine(refs: Refs, { touch, chosen, onHud, onLost, o
     if (!gone) scene.add(o);
   };
   let nestling: Promise<void> | null = null;
-  /** The dragon loads when the player comes near its isle, and only then. */
+  /** The dragon loads when the last ingredient is close, and only then. */
   const wakeNest = () =>
     (nestling ??= (async () => {
       const file = await stream("dragon");
       if (gone) return;
       const stage = new THREE.Group();
-      const made = createDragon(stage, file, world, dragonHooks);
+      const made = settleOn("naga", () => createDragon(stage, file, world, dragonHooks));
+      made.root.visible = isles.naga.up === 1;
       await settle(stage);
+      raise("naga", isles.naga.up);
       foe.root = foe.body = made.root as THREE.Group;
       dragon = made;
     })().catch(() => void (nestling = null)));
@@ -1660,15 +1710,12 @@ export async function createEngine(refs: Refs, { touch, chosen, onHud, onLost, o
     dragon?.reset();
   };
   const stepDragon = (dt: number) => {
-    if (!dragon) {
-      if (Math.hypot(pos.x - ARENA.x, pos.z - ARENA.z) < 110) void wakeNest();
-      return;
-    }
+    if (!chapter) return;
+    if (!dragon) return void wakeNest();
     const before = safe;
-    if (dragon.step(dt, pos, pos.y - Math.max(world.height(pos.x, pos.z), 0), won > 0 || frozen[who]! > 1.2, foe.hp / foe.max)) {
-      calmDragon();
-      say("Naga Es kembali tidur dan darahnya pulih.", 3);
-    }
+    dragon.step(dt, pos, pos.y - Math.max(world.height(pos.x, pos.z), 0), won > 0 || frozen[who]! > 1.2, foe.hp / foe.max);
+    // asleep it cannot be shot from outside the ring
+    foe.hidden = !dragon.awake;
     dragon.confine(pos, dt, camera.position);
     if (safe > before) shake = Math.max(shake, 0.2);
   };
@@ -1724,6 +1771,7 @@ export async function createEngine(refs: Refs, { touch, chosen, onHud, onLost, o
       energy.fill(100);
       frozen.fill(0);
       out.fill(0);
+      if (chapter === 2) nextScene = 5;
       say("Skakmat! Raja dan Ratu kalah. Semua karakter pulih dan ultinya penuh.", 6);
     },
     shake: dragonHooks.shake,
@@ -1735,22 +1783,23 @@ export async function createEngine(refs: Refs, { touch, chosen, onHud, onLost, o
   };
   let chess: ReturnType<typeof createChess> | null = null;
   let gathering: Promise<void> | null = null;
-  /** The court loads when the player comes near its isle. */
+  /** The court loads while the dragon is fought. */
   const wakeCourt = () =>
     (gathering ??= (async () => {
       const file = await stream("chess");
       if (gone) return;
       const stage = new THREE.Group();
-      const made = createChess(stage, file, world, chessHooks);
+      const made = settleOn("ratu", () => createChess(stage, file, world, chessHooks));
+      made.queen.root.visible = isles.ratu.up === 1;
       await settle(stage);
       chess = made;
+      raise("ratu", isles.ratu.up);
     })().catch(() => void (gathering = null)));
   const stepChess = (dt: number) => {
-    if (!chess) {
-      if (Math.hypot(pos.x - BOARD.x, pos.z - BOARD.z) < 72) void wakeCourt();
-      return;
-    }
-    if (chess.step(dt, pos, vel, pos.y - Math.max(world.height(pos.x, pos.z), 0), won > 0)) say("Ratu Catur kembali ke tempatnya dan pulih.", 3);
+    if (!chapter) return;
+    if (!chess) return void wakeCourt();
+    if (chapter < 2) return;
+    chess.step(dt, pos, vel, pos.y - Math.max(world.height(pos.x, pos.z), 0), won > 0);
     chess.confine(pos);
     for (const s of slimes) {
       if (!s.chess || s.boss) continue;
@@ -1759,6 +1808,74 @@ export async function createEngine(refs: Refs, { touch, chosen, onHud, onLost, o
       s.fill.scale.x = Math.max(0.001, s.hp / s.max);
       s.plate.visible = false;
     }
+  };
+
+  // ---- the story
+  const story = createStory({
+    scene,
+    world,
+    calm,
+    party: () => party,
+    camp,
+    items,
+    dragon: () => {
+      if (!dragon) void wakeNest();
+      return dragon;
+    },
+    chess: () => {
+      if (!chess) void wakeCourt();
+      return chess;
+    },
+    raise,
+    caption: onScene,
+    done: (name) => endScene(name),
+    spark: burstOf,
+    ring: (to, at, color) => ring(to, at, color),
+    shake: (amount) => {
+      if (!calm) shake = Math.max(shake, amount);
+    },
+    sound: sfx,
+  });
+  /** Hand the stage to a scene: whatever the fight left hanging in the air ends here. */
+  const begin = (name: SceneName) => {
+    nextScene = -1;
+    halt();
+    skills.clear();
+    aid = rage = cast = stun = toastFor = 0;
+    toast = "";
+    for (const state of [frozen, out, poison, burn, slow, shield]) state.fill(0);
+    refs.numbers.replaceChildren();
+    story.play(name);
+  };
+  const endScene = (name: SceneName) => {
+    chapter = name === "jatuh" ? 0 : name === "naga" ? 1 : name === "ratu" ? 2 : 3;
+    const pot = world.solids.indexOf(potSolid);
+    if (camp.visible && pot < 0) world.solids.push(potSolid);
+    else if (!camp.visible && pot >= 0) world.solids.splice(pot, 1);
+    if (name === "jatuh") for (const it of items) it.light.visible = true;
+    pos.set(hearth.x + 0.5, 0, hearth.z + 6);
+    pos.y = world.height(pos.x, pos.z);
+    shore.copy(pos);
+    vel.set(0, 0, 0);
+    move = "ground";
+    hp.fill(100);
+    stamina = 100;
+    tired = false;
+    safe = guard = shake = 0;
+    // look at where the next part leads
+    const next = name === "naga" ? ARENA : name === "ratu" ? BOARD : { x: 0, z: 0 };
+    facing = Math.atan2(next.x - pos.x, next.z - pos.z);
+    yaw = facing + Math.PI;
+    pitch = 0.24;
+    camDist = zoom;
+    aim.set(0, 0, 0);
+    faced = facing;
+    if (name === "naga") say("Pulau es muncul di barat laut. Kalahkan Naga Es!", 5);
+    if (name === "ratu") say("Papan catur muncul di tenggara. Kalahkan Ratu Catur!", 5);
+    if (name !== "tamat") return;
+    won = Math.max(1, Math.round(played));
+    cast = 1;
+    act = "cheer";
   };
 
   const m4 = new THREE.Matrix4();
@@ -1792,7 +1909,7 @@ export async function createEngine(refs: Refs, { touch, chosen, onHud, onLost, o
       it.model.position.y = 1 + Math.sin(time * 2 + it.node.position.x) * 0.12;
       it.light.material.uniforms.uColor!.value.set(sealed(it.name) ? "#ff5a4d" : "#ffd27a");
     }
-    if (!won && Math.random() < dt * 8 && pos.distanceTo(camp.position) < 40) burstOf(mid.copy(camp.position).setY(camp.position.y + 0.5), 1, "#ff9a3c", 0.8, 0.7, -3);
+    if (!won && Math.random() < dt * 8 && (story.on ? story.focus : pos).distanceTo(hearth) < 40) burstOf(mid.copy(hearth).setY(hearth.y + 0.5), 1, "#ff9a3c", 0.8, 0.7, -3);
   };
 
   const eyeAt = new THREE.Vector3();
@@ -1820,7 +1937,7 @@ export async function createEngine(refs: Refs, { touch, chosen, onHud, onLost, o
     for (let d = 0.6; d < free; d += 0.35) {
       const x = aim.x + dir.x * d;
       const z = aim.z + dir.z * d;
-      if (Math.max(world.height(x, z), 0) + 0.25 > aim.y + dir.y * d) {
+      if (Math.max(world.height(x, z), 0) + 0.25 > aim.y + dir.y * d || (dragon?.awake && dragon.blocks(x, aim.y + dir.y * d, z, dir.x, dir.z))) {
         free = Math.max(0.9, d - 0.35);
         break;
       }
@@ -1852,9 +1969,24 @@ export async function createEngine(refs: Refs, { touch, chosen, onHud, onLost, o
     camera.updateMatrixWorld();
   };
 
+  /** The story chose the picture; only the ground and the shaking have a say in it. */
+  const filmScene = (dt: number) => {
+    patch.visible = false;
+    light.step(dt, pos, 0, null);
+    shake = Math.max(0, shake - dt);
+    eyeAt.copy(story.eye);
+    if (shake > 0) eyeAt.add(mid.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(Math.min(shake, 0.8) * 0.6));
+    eyeAt.y = Math.max(eyeAt.y, Math.max(world.height(eyeAt.x, eyeAt.z), 0) + 0.3);
+    camera.position.copy(eyeAt);
+    camera.lookAt(story.look);
+    camera.updateMatrixWorld();
+  };
+
   // ---- interface
-  const goal = (): Item | "camp" => {
-    let best: Item | "camp" = "camp";
+  const goal = (): Target => {
+    if (chapter === 1) return "naga";
+    if (chapter === 2) return "ratu";
+    let best: Target = "camp";
     let dist = Infinity;
     for (const it of items) {
       const d = it.node.position.distanceTo(pos);
@@ -1892,9 +2024,9 @@ export async function createEngine(refs: Refs, { touch, chosen, onHud, onLost, o
       mapCtx.strokeStyle = "#fff";
       mapCtx.stroke();
     };
-    if (chess?.phase !== "done") dot(BOARD.x, BOARD.z, "#c98bff", 7);
+    if (chapter === 2 && chess?.phase !== "done") dot(BOARD.x, BOARD.z, "#c98bff", 7);
     dot(PLACES.camp[0], PLACES.camp[1], "#2557e6", 7);
-    if (foe.hp > 0) dot(ARENA.x, ARENA.z, "#38c6ff", 7);
+    if (chapter === 1 && foe.hp > 0) dot(ARENA.x, ARENA.z, "#38c6ff", 7);
     for (const it of items) if (it.node.visible) dot(it.node.position.x, it.node.position.z, "#f0a020", 6);
     mapCtx.translate(S / 2, S / 2);
     mapCtx.rotate(Math.PI - facing);
@@ -1910,6 +2042,7 @@ export async function createEngine(refs: Refs, { touch, chosen, onHud, onLost, o
     mapCtx.stroke();
   };
 
+  const court = new THREE.Vector3(BOARD.x, 2.6, BOARD.z);
   let hudKey = "";
   let hudWait = 0;
   const showHud = (dt: number) => {
@@ -1920,12 +2053,12 @@ export async function createEngine(refs: Refs, { touch, chosen, onHud, onLost, o
     refs.stamina.style.setProperty("--s", String(stamina));
     refs.stamina.style.setProperty("--c", tired ? "#ff5a4d" : "#ffd23d");
 
-    const spot = target === "camp" ? camp.position : items.find((i) => i.name === target)!.node.position;
+    const spot = target === "camp" ? hearth : target === "naga" ? nest.position : target === "ratu" ? court : items.find((i) => i.name === target)!.node.position;
     const far = Math.hypot(spot.x - pos.x, spot.z - pos.z);
     const at = project(mid.set(spot.x, spot.y + 2.6, spot.z));
     const { x: w, y: h } = size;
     const side = at.front ? at.x : at.x < w / 2 ? w : 0;
-    refs.marker.style.opacity = far > 5 && !won ? "1" : "0";
+    refs.marker.style.opacity = far > (target === "naga" || target === "ratu" ? 24 : 5) && !won && nextScene < 0 ? "1" : "0";
     refs.marker.style.transform = `translate(${THREE.MathUtils.clamp(side, 50, w - 50)}px, ${at.front ? THREE.MathUtils.clamp(at.y, 130, h - 190) : h * 0.4}px) translate(-50%, -100%)`;
     const label = refs.marker.lastElementChild;
     const text = `${Math.round(far)} m`;
@@ -1950,8 +2083,9 @@ export async function createEngine(refs: Refs, { touch, chosen, onHud, onLost, o
       skill: Math.max(0, Math.ceil(skillCd[who]!)),
       burst: Math.max(0, Math.ceil(burstCd[who]!)),
       found: [...found],
+      chapter,
       target,
-      sealed: target !== "camp" && sealed(target),
+      sealed: (ITEMS as readonly string[]).includes(target) && sealed(target as Item),
       prompt: use === "cook" ? "Masak nasi goreng" : use ? `Ambil ${use.item.toLowerCase()}` : "",
       toast: toastFor > 0 ? toast : "",
       bosses: chess?.awake
@@ -2023,6 +2157,7 @@ export async function createEngine(refs: Refs, { touch, chosen, onHud, onLost, o
     stepDragon(dt);
     stepChess(dt);
     stepCurses(dt);
+    if (nextScene > 0 && (nextScene -= dt) <= 0) return begin(chapter === 1 ? "ratu" : "tamat");
     if (who === 2 && Math.random() < dt * (rage > 0 ? 46 : 20)) burstOf(mid.set(pos.x + (Math.random() - 0.5) * 0.5, pos.y + 0.2 + Math.random() * 1.4, pos.z + (Math.random() - 0.5) * 0.5), 1, Math.random() < 0.6 ? "#7a2cff" : "#2a0b52", 0.7, rage > 0 ? 1.1 : 0.8, -4);
     stepAid(dt);
     stepLaser(dt);
@@ -2033,6 +2168,8 @@ export async function createEngine(refs: Refs, { touch, chosen, onHud, onLost, o
     rift.step(dt);
     stepEffects(dt);
   };
+  /** The fall from the sky plays once, when the player first presses start. */
+  let started = false;
   let faced = 0;
   const pose = (dt: number) => {
     const speed = Math.hypot(vel.x, vel.z);
@@ -2101,14 +2238,20 @@ export async function createEngine(refs: Refs, { touch, chosen, onHud, onLost, o
     profile?.begin();
     const raw = Math.min((now - last) / 1000, 0.1);
     last = now;
-    if (paused) {
+    if (story.on) {
+      if (!paused) {
+        time += raw;
+        story.step(raw);
+        stepEffects(raw);
+      }
+    } else if (paused) {
       time += raw;
       yaw += raw * 0.05;
       stepEffects(raw);
     } else {
       // small fixed-size bites keep collisions stable on slow frames
       const bites = Math.ceil(raw / 0.0335) || 1;
-      for (let i = 0; i < bites; i++) update(raw / bites);
+      for (let i = 0; i < bites && !story.on; i++) update(raw / bites);
       frames++;
       spent += raw;
       if (spent > 3) {
@@ -2127,11 +2270,15 @@ export async function createEngine(refs: Refs, { touch, chosen, onHud, onLost, o
         frames = spent = 0;
       }
     }
-    pose(raw);
-    placeCamera(raw);
+    const staged = story.on;
+    if (staged) filmScene(paused ? 0 : raw);
+    else {
+      pose(raw);
+      placeCamera(raw);
+    }
     const wide = who === 1 && cine > FALL.wide;
-    const focus = wide ? moonfall.spot : pos;
-    const dark = [0, moonfall.night(cine), rift.night(cine), light.dusk(cine)][who]!;
+    const focus = staged ? story.focus : wide ? moonfall.spot : pos;
+    const dark = staged ? story.night : [0, moonfall.night(cine), rift.night(cine), light.dusk(cine)][who]!;
     const mono = rift.mono();
     const filter = mono > 0 ? `grayscale(${mono.toFixed(2)}) contrast(${(1 + mono * 0.55).toFixed(2)})` : "";
     if (renderer.domElement.style.filter !== filter) renderer.domElement.style.filter = filter;
@@ -2183,14 +2330,30 @@ export async function createEngine(refs: Refs, { touch, chosen, onHud, onLost, o
   const arrived = callParty().catch(() => {});
   if (process.env.NODE_ENV !== "production") {
     // Handles for automated play-throughs in development.
-    Object.assign(window, { __game: { pos, slimes, world, renderer, scene, sun, camera, turn: (y: number) => (facing = y), get dragon() { return dragon!; }, get chess() { return chess!; }, load: () => Promise.all([arrived, wakeNest(), wakeCourt()]), foe, hps: hp, boss: (m: DragonMove) => dragon?.force(m), get: () => ({ move, hp: [...hp], frozen: [...frozen], out: [...out], rage, stun, shield: [...shield], poison: [...poison], burn: [...burn], slow: [...slow], armor: foe.armor, foe: foe.hp, fence: dragon?.fence ?? 0, swing: attack?.t ?? -1, aid, skillCd: [...skillCd], swapCd, stamina, found: [...found], won, energy: energy[who], who, cine, laser, quality, ratio: renderer.getPixelRatio() }), face: (y: number) => (yaw = y), cast: (s: Slime, name: SkillName) => skills.begin(s, name, pos), hit: (s: Slime, n: number) => strike(s, n, "blade"), calm: () => ((safe = guard = 0), poison.fill(0), burn.fill(0), skills.clear()), fill: () => energy.fill(100), cool: () => (skillCd.fill(0), burstCd.fill(0)) } });
+    Object.assign(window, { __game: { pos, slimes, world, renderer, scene, sun, camera, turn: (y: number) => (facing = y), get dragon() { return dragon!; }, get chess() { return chess!; }, story, begin, items,
+      /** Everything loaded and both isles up, without the story. */
+      load: async () => {
+        await Promise.all([arrived, wakeNest(), wakeCourt()]);
+        if (story.on) story.skip();
+        for (const name of ["naga", "ratu"] as const) {
+          story.play(name);
+          story.skip();
+        }
+        camp.visible = true;
+        for (const it of items) it.node.visible = it.light.visible = true;
+      }, foe, hps: hp, boss: (m: DragonMove) => dragon?.force(m), get: () => ({ move, hp: [...hp], frozen: [...frozen], out: [...out], rage, stun, shield: [...shield], poison: [...poison], burn: [...burn], slow: [...slow], armor: foe.armor, foe: foe.hp, fence: dragon?.fence ?? 0, swing: attack?.t ?? -1, aid, skillCd: [...skillCd], swapCd, stamina, found: [...found], won, energy: energy[who], who, cine, laser, quality, ratio: renderer.getPixelRatio() }), face: (y: number) => (yaw = y), cast: (s: Slime, name: SkillName) => skills.begin(s, name, pos), hit: (s: Slime, n: number) => strike(s, n, "blade"), calm: () => ((safe = guard = 0), poison.fill(0), burn.fill(0), skills.clear()), fill: () => energy.fill(100), cool: () => (skillCd.fill(0), burstCd.fill(0)) } });
   }
 
   return {
     stick: (x, y) => void stick.set(x, y),
     look,
     press,
+    skip: () => story.skip(),
     setPaused: (p) => {
+      if (!p && !started) {
+        started = true;
+        begin("jatuh");
+      }
       paused = p;
       keys.clear();
       stick.set(0, 0);
